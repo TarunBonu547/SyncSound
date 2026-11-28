@@ -684,7 +684,11 @@ io.on('connection', (socket) => {
   });
 });
 
-app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok'
+  });
+});
 
 app.get('/api/agora/token', (req, res) => {
   const appId = process.env.AGORA_APP_ID;
@@ -778,5 +782,7 @@ app.get('/api/youtube/video', async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 4000;
-server.listen(PORT, () => console.log('backend on', PORT));
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
+});
