@@ -18,13 +18,26 @@ function getSocket(): Socket {
     sharedSocket = io(URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
+      reconnectionAttempts: 10,
       reconnectionDelay: 500,
       reconnectionDelayMax: 4000,
     });
-    sharedSocket.on('connect', () => syncDebug('socket connected', { id: sharedSocket?.id }));
-    sharedSocket.on('disconnect', (reason) => syncDebug('socket disconnected', { reason }));
-    sharedSocket.on('connect_error', (err) => syncDebug('socket connect_error', { message: err.message }));
-    sharedSocket.on('reconnect', (attempt) => syncDebug('socket reconnect', { attempt }));
+    sharedSocket.on('connect', () => {
+      console.log('[socket] connected', sharedSocket?.id);
+      syncDebug('socket connected', { id: sharedSocket?.id });
+    });
+    sharedSocket.on('disconnect', (reason) => {
+      console.log('[socket] disconnected', reason);
+      syncDebug('socket disconnected', { reason });
+    });
+    sharedSocket.on('connect_error', (err) => {
+      console.warn('[socket] connect_error', err.message);
+      syncDebug('socket connect_error', { message: err.message });
+    });
+    sharedSocket.on('reconnect', (attempt) => {
+      console.log('[socket] reconnect', attempt);
+      syncDebug('socket reconnect', { attempt });
+    });
   }
   return sharedSocket;
 }

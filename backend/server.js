@@ -34,8 +34,9 @@ app.use(cors());
 app.use(express.json());
 
 const server = http.createServer(app);
+const allowedOrigins = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
 const io = new Server(server, {
-  cors: { origin: '*' },
+  cors: { origin: allowedOrigins.length ? allowedOrigins : '*', credentials: false },
   transports: ['websocket', 'polling'],
 });
 
@@ -228,6 +229,7 @@ function requireRoom(code, socket, cb, fn) {
 }
 
 io.on('connection', (socket) => {
+  console.log('[socket] connected', socket.id, socket.conn.transport.name);
   syncLog('connection', { socketId: socket.id, transport: socket.conn.transport.name });
 
   /**
@@ -675,8 +677,9 @@ io.on('connection', (socket) => {
     if (cb) cb({ ok: true, ...state });
   });
 
-  socket.on('disconnect', () => {
-    syncLog('disconnect', { socketId: socket.id });
+  socket.on('disconnect', (reason) => {
+    console.log('[socket] disconnected', socket.id, reason);
+    syncLog('disconnect', { socketId: socket.id, reason });
     leaveCurrentRoom(socket);
   });
 });
