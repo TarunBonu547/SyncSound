@@ -33,6 +33,7 @@ import SearchView from './pages/SearchView';
 import LibraryView, { type LibrarySection } from './pages/LibraryView';
 import MobileStart from './components/MobileStart';
 import MobileRoom from './components/MobileRoom';
+import MobileChat from './components/MobileChat';
 import type {
   PlaybackState,
   SongDedication,
@@ -137,6 +138,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  /** The dedicated full-screen mobile chat, opened over the listening room. */
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [callOpen, setCallOpen] = useState(false);
   /** The dedication card shown when a dedicated song starts playing. */
@@ -820,6 +823,7 @@ export default function App() {
     room.leaveRoom();
     setCallOpen(false);
     setSettingsOpen(false);
+    setMobileChatOpen(false);
     setCurrent(null);
     setCurrentItemId(null);
     setRoomPb(null);
@@ -1188,7 +1192,69 @@ export default function App() {
       </div>
       )}
       {isMobile && view === 'room' && (
-        <MobileRoom displayName={displayNameInput} onLeaveRoom={leaveRoom} onBackToHome={goHome} />
+        <MobileRoom
+          displayName={displayNameInput}
+          roomCode={room.roomCode}
+          roomName={room.roomName}
+          connected={connected}
+          listenerCount={listenerCount}
+          stageRef={stageVideoRef}
+          current={current}
+          yt={yt}
+          playing={roomPlaying}
+          progress={progress}
+          onSeek={handleSeek}
+          onTogglePlayback={togglePlayback}
+          onRequestPlay={requestPlay}
+          onRewind5={yt.rewind5}
+          onForward5={yt.forward5}
+          onPrevious={playPrevious}
+          onNext={playNext}
+          hasPrevious={hasPrevious}
+          hasNext={hasNext}
+          search={{
+            term: searchTerm,
+            setTerm: setSearchTerm,
+            searching: queueSearching,
+            results: queueSearch,
+            nextPageToken: queueSearchNext,
+            error: ytError,
+            notice: ytNotice,
+            setError: setYtError,
+            setNotice: setYtNotice,
+            run: runQueueSearch,
+          }}
+          onAddToQueue={onAddToQueue}
+          queue={room.queue}
+          activeQueueItemId={activeQueueItemId}
+          onPlayQueue={room.playQueueItem}
+          onRemoveQueue={room.removeQueueItem}
+          onBackToHome={goHome}
+          onOpenChat={() => setMobileChatOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+
+      {isMobile && view === 'room' && mobileChatOpen && (
+        <MobileChat
+          roomCode={room.roomCode}
+          roomName={room.roomName}
+          connected={connected}
+          messages={room.messages}
+          typing={room.typing}
+          draft={room.draft}
+          chatError={room.chatError}
+          chatSending={room.chatSending}
+          replyTo={room.replyTo}
+          onDraftChange={room.setDraft}
+          onSend={room.sendMessage}
+          sendTyping={room.sendTyping}
+          onSelectReply={room.selectReply}
+          onCancelReply={room.cancelReply}
+          onBack={() => setMobileChatOpen(false)}
+          current={current}
+          playing={roomPlaying}
+        />
       )}
 
       {/*

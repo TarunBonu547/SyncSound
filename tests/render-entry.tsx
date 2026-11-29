@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import App from '../src/App';
 
 /**
@@ -9,6 +10,10 @@ import App from '../src/App';
  */
 export function render(container: HTMLElement) {
   const root = createRoot(container);
-  root.render(<App />);
+  root.render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
   return root;
 }
