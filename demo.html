@@ -790,7 +790,11 @@ footer {
 
           <div class="field">
             <label for="roomCode">Room code</label>
-            <input id="roomCode" type="text" placeholder="SS-1234" maxlength="7" required>
+            <input id="roomCode" type="text" placeholder="SS-XXXXXX" maxlength="9" required>
+            <div class="helper">
+              <span>Enter the room code shared by the host.</span>
+              <span id="roomCodeCount">0/9</span>
+            </div>
           </div>
 
           <button class="action-btn" type="submit">
@@ -829,12 +833,13 @@ document.getElementById('roomCode').addEventListener('input', e => {
   let value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
   if (value.startsWith('SS')) {
-    value = 'SS-' + value.slice(2, 6);
+    value = 'SS-' + value.slice(2, 8);
   } else {
     value = value.slice(0, 6);
   }
 
   e.target.value = value;
+  document.getElementById('roomCodeCount').textContent = `${value.length}/9`;
 });
 
 document.getElementById('createForm').addEventListener('submit', e => {

@@ -1285,7 +1285,9 @@ export default function App() {
                 <div className="ss-home">
                   <div className="ss-wrap">
                     <header className="ss-nav">
-                      <div className="ss-logo">syncsound<span>.</span></div>
+                      <div className="ss-logo">
+                        <img src="/logo.svg" alt="SyncSound" />
+                      </div>
                       <nav className="ss-nav-links">
                         <a href="#connect">Rooms</a>
                         <a href="#about">About</a>

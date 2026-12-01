@@ -1,0 +1,704 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyncSound Mobile Demo</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --cream: #f4e9dd;
+      --card: #fcf9f3;
+      --ink: #332c3b;
+      --terracotta: #b87960;
+      --olive: #898c75;
+      --muted: #938779;
+      --border: #e3d6c6;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "Manrope", sans-serif;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 26px 22px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navigation */
+
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+    }
+
+    .logo span {
+      color: var(--terracotta);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--olive);
+      border-radius: 50%;
+    }
+
+    /* Hero */
+
+    .hero {
+      padding: 65px 0 40px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--terracotta);
+      margin-bottom: 23px;
+    }
+
+    .hero h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(48px, 12vw, 62px);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -2.8px;
+    }
+
+    .hero h1 span {
+      color: var(--terracotta);
+    }
+
+    .hero p {
+      max-width: 320px;
+      margin-top: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.9;
+      color: var(--muted);
+    }
+
+    /* Room options */
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .room-card {
+      width: 100%;
+      padding: 23px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      text-align: left;
+      color: var(--ink);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .room-card:active {
+      transform: scale(0.98);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      background: #f1e2d6;
+      border-radius: 13px;
+      color: var(--terracotta);
+      font-size: 22px;
+    }
+
+    .join-card .card-icon {
+      background: #e9e9df;
+      color: var(--olive);
+    }
+
+    .card-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+    }
+
+    .card-description {
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .card-action {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--terracotta);
+    }
+
+    .join-card .card-action {
+      color: var(--olive);
+    }
+
+    .arrow {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    /* Footer */
+
+    .footer {
+      margin-top: auto;
+      padding-top: 45px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    /* Modal */
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(38, 30, 35, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 25px 24px 32px;
+      background: var(--card);
+      border-radius: 26px 26px 0 0;
+      transform: translateY(40px);
+      transition: transform 0.3s ease;
+    }
+
+    .modal-overlay.active .modal {
+      transform: translateY(0);
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      background: #dfd0c0;
+      border-radius: 10px;
+      margin: 0 auto 25px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 26px;
+    }
+
+    .modal-eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--terracotta);
+      margin-bottom: 10px;
+    }
+
+    .modal h2 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+    }
+
+    .modal-description {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    /* Form */
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .form-group input {
+      width: 100%;
+      height: 54px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      background: #f8f2e9;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-group input:focus {
+      border-color: var(--terracotta);
+    }
+
+    .form-group input::placeholder {
+      color: #b2a394;
+      font-weight: 500;
+    }
+
+    .room-code-input {
+      font-family: "Space Grotesk", sans-serif !important;
+      font-size: 20px !important;
+      font-weight: 700 !important;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .field-hint {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .field-hint span:last-child {
+      font-family: monospace;
+      white-space: nowrap;
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 56px;
+      margin-top: 6px;
+      border-radius: 12px;
+      background: var(--terracotta);
+      color: white;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .join-form .submit-btn {
+      background: var(--olive);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+    }
+
+    .error-message {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #b04e4e;
+      display: none;
+    }
+
+    .error-message.visible {
+      display: block;
+    }
+
+    @media (min-width: 600px) {
+      .modal-overlay {
+        align-items: center;
+        padding: 20px;
+      }
+
+      .modal {
+        border-radius: 26px;
+        padding: 30px;
+      }
+
+      .modal-handle {
+        display: none;
+      }
+    }
+
+    @media (max-height: 720px) {
+      .hero {
+        padding: 40px 0 25px;
+      }
+
+      .footer {
+        padding-top: 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="page">
+
+    <nav class="navbar">
+      <div class="logo">syncsound<span>.</span></div>
+
+      <div class="status">
+        <span class="status-dot"></span>
+        READY TO CONNECT
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="eyebrow">YOUR SPACE. YOUR SOUND.</div>
+
+      <h1>
+        Music brings us<br>
+        <span>closer.</span>
+      </h1>
+
+      <p>
+        Create a room, invite someone and listen together.
+        Every song, every moment, in sync.
+      </p>
+    </section>
+
+    <section class="options">
+
+      <button class="room-card" onclick="openModal('create')">
+        <div class="card-top">
+          <span class="card-label">01 / HOST</span>
+          <span class="card-icon">↗</span>
+        </div>
+
+        <div class="card-title">Create a room.</div>
+
+        <p class="card-description">
+          Start a new listening session and bring someone along.
+        </p>
+
+        <div class="card-bottom">
+          <span class="card-action">CREATE YOUR ROOM</span>
+          <span class="arrow">→</span>
+        </div>
+      </button>
+
+      <button class="room-card join-card" onclick="openModal('join')">
+        <div class="card-top">
+          <span class="card-label">02 / GUEST</span>
+          <span class="card-icon">⌁</span>
+        </div>
+
+        <div class="card-title">Join a room.</div>
+
+        <p class="card-description">
+          Have a room code already? Enter it and tune in.
+        </p>
+
+        <div class="card-bottom">
+          <span class="card-action">JOIN THE SESSION</span>
+          <span class="arrow">→</span>
+        </div>
+      </button>
+
+    </section>
+
+    <footer class="footer">
+      MADE FOR SHARED LISTENING
+    </footer>
+
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+    <section class="modal" role="dialog" aria-modal="true">
+
+      <div class="modal-handle"></div>
+
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow" id="modalEyebrow">01 / HOST</div>
+          <h2 id="modalTitle">Create a room.</h2>
+          <p class="modal-description" id="modalDescription">
+            Set up your listening session.
+          </p>
+        </div>
+
+        <button class="close-btn" onclick="closeModal()" aria-label="Close">
+          ×
+        </button>
+      </div>
+
+      <!-- Create room form -->
+      <form id="createForm" onsubmit="submitCreate(event)" style="display:none">
+        <div class="form-group">
+          <label for="createName">Your name</label>
+          <input
+            id="createName"
+            type="text"
+            placeholder="What should we call you?"
+            maxlength="30"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="roomName">Room name</label>
+          <input
+            id="roomName"
+            type="text"
+            placeholder="e.g. Late night listening"
+            maxlength="50"
+            required
+          >
+        </div>
+
+        <button class="submit-btn" type="submit">
+          CREATE YOUR ROOM →
+        </button>
+      </form>
+
+      <!-- Join room form -->
+      <form id="joinForm" class="join-form" onsubmit="submitJoin(event)" style="display:none">
+        <div class="form-group">
+          <label for="joinName">Your name</label>
+          <input
+            id="joinName"
+            type="text"
+            placeholder="What should we call you?"
+            maxlength="30"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="roomCode">Room code</label>
+          <input
+            id="roomCode"
+            class="room-code-input"
+            type="text"
+            placeholder="SS-XXXXXX"
+            maxlength="9"
+            autocomplete="off"
+            autocapitalize="characters"
+            required
+          >
+
+          <div class="field-hint">
+            <span>Enter the code shared by your host.</span>
+            <span id="codeCounter">0/9</span>
+          </div>
+
+          <div class="error-message" id="codeError">
+            Please enter a valid room code.
+          </div>
+        </div>
+
+        <button class="submit-btn" type="submit">
+          JOIN THE SESSION →
+        </button>
+      </form>
+
+    </section>
+  </div>
+
+  <script>
+    const overlay = document.getElementById("modalOverlay");
+    const createForm = document.getElementById("createForm");
+    const joinForm = document.getElementById("joinForm");
+    const roomCodeInput = document.getElementById("roomCode");
+    const codeCounter = document.getElementById("codeCounter");
+    const codeError = document.getElementById("codeError");
+
+    function openModal(type) {
+      const isCreate = type === "create";
+
+      createForm.style.display = isCreate ? "block" : "none";
+      joinForm.style.display = isCreate ? "none" : "block";
+
+      document.getElementById("modalEyebrow").textContent =
+        isCreate ? "01 / HOST" : "02 / GUEST";
+
+      document.getElementById("modalTitle").textContent =
+        isCreate ? "Create a room." : "Join a room.";
+
+      document.getElementById("modalDescription").textContent =
+        isCreate
+          ? "Set up your listening session."
+          : "Enter your details and tune in together.";
+
+      overlay.classList.add("active");
+      document.body.style.overflow = "hidden";
+
+      if (isCreate) {
+        document.getElementById("createName").focus();
+      } else {
+        document.getElementById("joinName").focus();
+      }
+    }
+
+    function closeModal() {
+      overlay.classList.remove("active");
+      document.body.style.overflow = "";
+      codeError.classList.remove("visible");
+    }
+
+    function handleOverlayClick(event) {
+      if (event.target === overlay) {
+        closeModal();
+      }
+    }
+
+    // Allow only uppercase letters and numbers.
+    // Automatically add the SS- prefix.
+    roomCodeInput.addEventListener("input", () => {
+      let value = roomCodeInput.value.toUpperCase();
+
+      value = value.replace(/[^A-Z0-9]/g, "");
+
+      if (value.startsWith("SS")) {
+        value = value.slice(2);
+      }
+
+      value = "SS-" + value.slice(0, 6);
+
+      roomCodeInput.value = value;
+      codeCounter.textContent = value.length + "/9";
+
+      codeError.classList.remove("visible");
+    });
+
+    function submitCreate(event) {
+      event.preventDefault();
+
+      const name = document.getElementById("createName").value.trim();
+      const roomName = document.getElementById("roomName").value.trim();
+
+      if (!name || !roomName) return;
+
+      alert(
+        "Demo only: Create room\n\n" +
+        "Name: " + name + "\n" +
+        "Room: " + roomName
+      );
+    }
+
+    function submitJoin(event) {
+      event.preventDefault();
+
+      const name = document.getElementById("joinName").value.trim();
+      const code = roomCodeInput.value.trim();
+
+      if (!/^SS-[A-Z0-9]{6}$/.test(code)) {
+        codeError.classList.add("visible");
+        return;
+      }
+
+      if (!name) return;
+
+      alert(
+        "Demo only: Join room\n\n" +
+        "Name: " + name + "\n" +
+        "Room code: " + code
+      );
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeModal();
+      }
+    });
+  </script>
+
+</body>
+</html>

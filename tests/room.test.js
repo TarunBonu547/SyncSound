@@ -99,7 +99,19 @@ const OTHER_ID = 'client-other-0003';
     check('a lower case code finds the room', lower.ok === true && lower.code === code, lower);
     check('the third member is a listener', lower.participants.length === 3, lower.participants);
 
-    // --- a command from outside the room is refused -----------------------------
+    // --- the room code format is SS-XXXXXX -----------------------------------
+const badCodes = ['SS-ABCD', 'SS-ABCDEFG', 'SS-12@456'];
+for (const bad of badCodes) {
+  const res = await ask(other, 'join-room', { code: bad, clientId: OTHER_ID });
+  check(`the malformed code ${bad} is rejected`, res.ok === false && /required/i.test(res.error || ''), res);
+}
+const goodCodes = ['SS-A1B2C3', 'SS-ABCDEF', 'SS-123456'];
+for (const good of goodCodes) {
+  const res = await ask(other, 'join-room', { code: good, clientId: OTHER_ID });
+  check(`the well formed code ${good} passes validation`, res.ok === false && /not found/i.test(res.error || ''), res);
+}
+
+// --- a command from outside the room is refused -----------------------------
     const stranger = await ask(other, 'QUEUE_ADD', {
       code: 'SS-DOESNOTEXIST',
       item: { videoId: 'dQw4w9WgXcQ', title: 'x' },

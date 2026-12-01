@@ -3,7 +3,7 @@
 
    Scoped strictly under .lounge so the lobby, search and library are never
    affected. Uses the global premium palette (index.css): cream background,
-   peach, rose, lavender, dusk blue, plum and twilight, set in Inter / Outfit.
+   peach, rose, lavender, dusk blue, plum and twilight, set in Baloo 2 / Manrope.
    ========================================================================== */
 
 /* --- Lounge design tokens (layered on the global palette) ----------------- */
@@ -40,6 +40,10 @@
   --lu-radius-artwork: 20px;
   --lu-radius-chat-bubble: 18px;
   --lu-font: var(--font-heading);
+  /* Playful room typography: Baloo 2 display, Manrope for reading. */
+  --font-heading: "Baloo 2", "Manrope", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lu-font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 /* --- Shell ---------------------------------------------------------------- */
@@ -53,7 +57,7 @@
   max-width: none;
   margin: 0 auto;
   background: var(--lu-bg);
-  font-family: var(--lu-font);
+  font-family: var(--font-sans);
   color: var(--lu-text);
 }
 
@@ -249,7 +253,7 @@
   border: 1px solid rgba(184, 172, 222, 0.45);
   color: var(--lu-plum);
   border-radius: var(--lu-radius-badge);
-  font-family: var(--font-heading);
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -2014,7 +2018,7 @@
   border: 1px solid var(--lu-border-medium);
   border-radius: var(--lu-radius-chat-bubble);
   padding: 8px 12px;
-  font-family: var(--font-heading);
+  font-family: var(--lu-font-body);
   font-size: 14.5px;
   font-weight: 400;
   line-height: 1.5;
@@ -2254,7 +2258,7 @@
   padding: 10px 13px;
   background: rgba(255, 255, 250, 0.75);
   outline: none;
-  font-family: var(--font-heading);
+  font-family: var(--lu-font-body);
   font-size: 15px;
   font-weight: 400;
   color: var(--lu-text);

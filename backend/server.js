@@ -46,13 +46,14 @@ const rooms = new Map();
 const expiryTimers = new Map();
 /** A client id identifies one person across a refresh of the page. */
 const CLIENT_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
-/** A room code is short and only has letters, digits and dashes. */
-const CODE_RE = /^[A-Za-z0-9-]{2,64}$/;
+/** A room code is `SS-` followed by exactly six letters or digits. */
+const CODE_RE = /^SS-[A-Z0-9]{6}$/;
 /** A display name is short, so it always fits into a bubble of the chat. */
 const MAX_DISPLAY_NAME = 24;
 
 function genCode() {
-  return 'SS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  const body = Math.random().toString(36).substring(2, 8).toUpperCase().padEnd(6, '0').slice(0, 6);
+  return 'SS-' + body;
 }
 
 /**
@@ -693,7 +694,7 @@ app.get('/api/agora/token', (req, res) => {
     return res.status(503).json({ ok: false, error: 'Agora not configured' });
   }
   const socketId = typeof req.query.socketId === 'string' ? req.query.socketId.trim() : '';
-  const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+  const code = typeof req.query.code === 'string' ? req.query.code.trim().toUpperCase() : '';
   if (!socketId) {
     return res.status(400).json({ ok: false, error: 'Missing socket id' });
   }

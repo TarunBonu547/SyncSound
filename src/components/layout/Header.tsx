@@ -92,32 +92,7 @@ export default function Header({
           aria-label="SyncSound home"
           tabIndex={-1}
         >
-          <svg
-            className="brand-wave"
-            viewBox="0 0 48 48"
-            fill="none"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="waveGradient" x1="0" y1="0" x2="48" y2="48">
-                <stop offset="0%" stopColor="#E59AB8" />
-                <stop offset="55%" stopColor="#C1A5D9" />
-                <stop offset="100%" stopColor="#8F8DC8" />
-              </linearGradient>
-            </defs>
-            <g fill="url(#waveGradient)">
-              <rect className="wave-bar" x={3} y={20} width={4} height={8} rx={2} />
-              <rect className="wave-bar" x={10} y={13} width={4} height={22} rx={2} />
-              <rect className="wave-bar" x={17} y={7} width={4} height={34} rx={2} />
-              <rect className="wave-bar" x={24} y={15} width={4} height={18} rx={2} />
-              <rect className="wave-bar" x={31} y={10} width={4} height={28} rx={2} />
-              <rect className="wave-bar" x={38} y={19} width={4} height={10} rx={2} />
-            </g>
-          </svg>
-          <span className="brand-name">
-            <span className="sync">Sync</span>
-            <span className="sound">Sound</span>
-          </span>
+          <img className="brand-logo" src="/logo.svg" alt="SyncSound" />
         </a>
       </div>
 

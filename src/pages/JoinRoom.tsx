@@ -2,6 +2,7 @@
 import { useSocket } from '../hooks/useSocket';
 import { readClientId } from '../utils/clientId';
 import { normalizeDisplayName, saveDisplayName } from '../utils/displayName';
+import { ROOM_CODE_LENGTH, formatRoomCodeInput, isValidRoomCode } from '../utils/roomCode';
 
 function detectCode(): string {
   const params = new URLSearchParams(window.location.search);
@@ -33,6 +34,11 @@ export default function JoinRoom({ displayName, onDisplayNameChange, onJoined }:
     if (!target) {
       setStatus('error');
       setMessage('Room code is required');
+      return;
+    }
+    if (!isValidRoomCode(target)) {
+      setStatus('error');
+      setMessage('Enter a valid room code (SS-XXXXXX)');
       return;
     }
     const who = normalizeDisplayName(displayName);
@@ -116,22 +122,14 @@ export default function JoinRoom({ displayName, onDisplayNameChange, onJoined }:
         <input
           id="join-room-code"
           className="ss-input"
-          placeholder="SS-1234"
+          placeholder="SS-XXXXXX"
           value={code}
-          onChange={(e) => {
-            let value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            if (value.startsWith('SS')) {
-              value = 'SS-' + value.slice(2, 6);
-            } else {
-              value = value.slice(0, 6);
-            }
-            setCode(value);
-          }}
-          maxLength={7}
+          onChange={(e) => setCode(formatRoomCodeInput(e.target.value))}
+          maxLength={ROOM_CODE_LENGTH}
         />
         <div className="ss-helper">
           <span>Enter the room code shared by the host.</span>
-          <span className="ss-counter" aria-hidden="true">{code.length}/7</span>
+          <span className="ss-counter" aria-hidden="true">{code.length}/{ROOM_CODE_LENGTH}</span>
         </div>
       </div>
 

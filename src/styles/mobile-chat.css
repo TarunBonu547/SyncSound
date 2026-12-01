@@ -30,11 +30,12 @@
   max-width: 520px;
   margin: 0 auto;
   overflow: hidden;
+  overscroll-behavior: none;
   background:
     radial-gradient(ellipse at 100% 0%, #e8b7ad33, transparent 45%),
     var(--cream);
   color: var(--ink);
-  font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   animation: mrChatIn 0.22s ease both;
@@ -100,7 +101,7 @@
 
 .mr-chat-title {
   margin: 0;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Baloo 2', 'Manrope', system-ui, sans-serif;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.3px;
@@ -253,13 +254,35 @@
   flex-direction: column;
   gap: 4px;
   -webkit-overflow-scrolling: touch;
+  /* Keep the gesture inside the message list: no scroll chaining to the page. */
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .mr-chat-empty {
+  flex: none;
   margin: auto;
   text-align: center;
   color: var(--muted);
   padding: 30px 16px;
+}
+
+/* Pill that returns to the newest message when reading older history. */
+.mr-chat-jump {
+  position: sticky;
+  bottom: 8px;
+  align-self: center;
+  flex: none;
+  border: 1px solid var(--plum);
+  background: var(--plum);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(117, 85, 104, 0.28);
+  animation: mrChatBubbleIn 0.2s ease both;
 }
 
 .mr-chat-empty-icon {
@@ -270,7 +293,7 @@
 
 .mr-chat-empty-title {
   margin: 0 0 6px;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Baloo 2', 'Manrope', system-ui, sans-serif;
   font-size: 18px;
   color: var(--ink);
 }
@@ -283,6 +306,7 @@
 
 .mr-chat-msg {
   display: flex;
+  flex: none;
   align-items: flex-end;
   gap: 8px;
   max-width: 100%;
@@ -355,6 +379,7 @@
   margin-bottom: 6px;
   border-radius: 6px;
   background: var(--cream);
+  cursor: pointer;
 }
 
 .mr-chat-msg.is-self .mr-chat-quote {

@@ -30,6 +30,8 @@ export type MobileChatProps = {
 };
 
 const QUOTE_PREVIEW_LENGTH = 110;
+/** How close to the bottom counts as "following the newest message". */
+const NEAR_BOTTOM_PX = 80;
 
 function previewOf(text: string) {
   if (text.length <= QUOTE_PREVIEW_LENGTH) return text;
@@ -77,6 +79,8 @@ export default function MobileChat({
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The visible viewport, so the input stays above the mobile keyboard. */
   const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
+  /** Whether the "jump to latest" pill should be offered. */
+  const [showJump, setShowJump] = useState(false);
 
   const lastId = messages.length ? messages[messages.length - 1].id : null;
   const inRoom = !!roomCode;
@@ -99,31 +103,84 @@ export default function MobileChat({
     };
   }, []);
 
-  /** Scrolls to the newest message only when the user was already at the end. */
+  /** Scrolls the message list to the newest message. */
   const scrollToBottom = useCallback((behavior: ScrollBehavior) => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior });
   }, []);
 
+  /**
+   * Follow the newest message only while the user is already at the bottom.
+   * Scrolling up to read history clears the follow state, so an incoming
+   * message never yanks the reader back down.
+   */
   useLayoutEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
       atBottomRef.current = true;
+      setShowJump(false);
       scrollToBottom('auto');
       return;
     }
-    const last = messages[messages.length - 1];
-    const fromSelf = last?.isSelf;
-    if (atBottomRef.current || fromSelf) {
+    if (atBottomRef.current) {
       scrollToBottom('smooth');
     }
-  }, [lastId, messages, scrollToBottom]);
+  }, [lastId, scrollToBottom]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    atBottomRef.current = distance < NEAR_BOTTOM_PX;
+    setShowJump(distance > NEAR_BOTTOM_PX);
+  };
+
+  /** Explicitly returns to the newest message. */
+  const jumpToLatest = useCallback(() => {
+    atBottomRef.current = true;
+    setShowJump(false);
+    scrollToBottom('smooth');
+  }, [scrollToBottom]);
+
+  /** Brings the message a reply refers to back into view. */
+  const jumpToMessage = useCallback((messageId: string) => {
+    const el = document.getElementById(`mr-msg-${messageId}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  /**
+   * Distinguishes a tap (select for reply) from a scroll gesture, so reading
+   * history never turns into an accidental reply. Interactive children and an
+   * active text selection are left alone.
+   */
+  const tapStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+
+  const handleMsgPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    tapStart.current = { x: event.clientX, y: event.clientY, moved: false };
+  };
+
+  const handleMsgPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = tapStart.current;
+    if (!start) return;
+    if (Math.abs(event.clientX - start.x) > 10 || Math.abs(event.clientY - start.y) > 10) {
+      start.moved = true;
+    }
+  };
+
+  const handleMsgPointerUp = (event: React.PointerEvent<HTMLDivElement>, m: ChatEntry) => {
+    const start = tapStart.current;
+    tapStart.current = null;
+    if (!start || start.moved) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, .mr-chat-quote')) return;
+    const selection = window.getSelection();
+    if (selection && selection.toString().length > 0) return;
+    onSelectReply({ messageId: m.id, senderId: m.userId, senderName: m.userName, text: m.text });
+  };
+
+  const handleMsgPointerCancel = () => {
+    tapStart.current = null;
   };
 
   /** Emits typing transitions the same way the desktop chat does. */
@@ -170,6 +227,7 @@ export default function MobileChat({
     typingTimer.current = null;
     sendTyping(false);
     atBottomRef.current = true;
+    setShowJump(false);
     onSend();
     // Keep the keyboard open and the caret ready for the next message.
     inputRef.current?.focus();
@@ -254,7 +312,15 @@ export default function MobileChat({
           messages.map((m) => {
             const quote = m.replyTo;
             return (
-              <div key={m.id} className={`mr-chat-msg ${m.isSelf ? 'is-self' : ''}`}>
+              <div
+                key={m.id}
+                id={`mr-msg-${m.id}`}
+                className={`mr-chat-msg ${m.isSelf ? 'is-self' : ''}`}
+                onPointerDown={handleMsgPointerDown}
+                onPointerMove={handleMsgPointerMove}
+                onPointerUp={(event) => handleMsgPointerUp(event, m)}
+                onPointerCancel={handleMsgPointerCancel}
+              >
                 {!m.isSelf && (
                   <span className="mr-chat-avatar" style={{ background: m.color }} aria-hidden="true">
                     {m.initials}
@@ -264,7 +330,22 @@ export default function MobileChat({
                   {!m.isSelf && <span className="mr-chat-author">{m.userName}</span>}
                   <div className="mr-chat-bubble">
                     {quote && (
-                      <div className="mr-chat-quote">
+                      <div
+                        className="mr-chat-quote"
+                        role="button"
+                        tabIndex={0}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          jumpToMessage(quote.messageId);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            jumpToMessage(quote.messageId);
+                          }
+                        }}
+                      >
                         <span className="mr-chat-quote-sender">{quote.senderName}</span>
                         <p className="mr-chat-quote-text">{previewOf(quote.text)}</p>
                       </div>
@@ -293,6 +374,11 @@ export default function MobileChat({
               </div>
             );
           })
+        )}
+        {showJump && (
+          <button type="button" className="mr-chat-jump" onClick={jumpToLatest}>
+            Latest ↓
+          </button>
         )}
       </div>
 

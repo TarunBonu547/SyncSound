@@ -185,7 +185,7 @@ export default function MobileRoom({
             <ChevronLeft size={22} />
           </button>
           <div className="mr-brand">
-            Sync<span>Sound</span>
+            <img src="/logo.svg" alt="SyncSound" />
           </div>
           <div className="mr-header-actions">
             <button className="mr-icon-btn" onClick={onOpenChat} aria-label="Open chat">

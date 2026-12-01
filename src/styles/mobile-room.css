@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 
 /* ==========================================================================
    Mobile listening room.
@@ -30,7 +30,7 @@
   overflow-x: hidden;
   background: var(--cream);
   color: var(--ink);
-  font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -104,6 +104,13 @@
   letter-spacing: -1px;
 }
 
+.mr-brand img {
+  display: block;
+  height: 32px;
+  width: auto;
+  max-width: 100%;
+}
+
 .mr-brand span {
   color: var(--plum);
 }
@@ -165,7 +172,7 @@
 }
 
 .mr-hero-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Baloo 2', 'Manrope', system-ui, sans-serif;
   font-size: clamp(30px, 8vw, 40px);
   line-height: 1.12;
   letter-spacing: -1px;
@@ -209,7 +216,7 @@
 }
 
 .mr-section-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Baloo 2', 'Manrope', system-ui, sans-serif;
   font-size: 21px;
   font-weight: 700;
   margin: 0;
@@ -490,7 +497,7 @@
 }
 
 .mr-track-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Baloo 2', 'Manrope', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 700;
   margin-bottom: 6px;

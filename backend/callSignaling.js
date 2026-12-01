@@ -19,7 +19,7 @@ const MAX_SIGNAL_BYTES = 96 * 1024;
 /** How long a call may ring before it is given up on. */
 const RING_TIMEOUT_MS = 45 * 1000;
 
-const CODE_RE = /^[A-Za-z0-9-]{2,64}$/;
+const CODE_RE = /^SS-[A-Z0-9]{6}$/;
 const CALL_ID_RE = /^[0-9a-f-]{8,64}$/i;
 
 /**

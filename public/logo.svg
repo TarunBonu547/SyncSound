@@ -1,0 +1,97 @@
+<svg
+  class="syncsound-logo"
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 900 220"
+  role="img"
+  aria-label="SyncSound"
+>
+  <defs>
+    <linearGradient id="ringLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B8ACDE"/>
+      <stop offset="100%" stop-color="#9874C9"/>
+    </linearGradient>
+
+    <linearGradient id="ringRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8B7AD"/>
+      <stop offset="100%" stop-color="#D99AA7"/>
+    </linearGradient>
+
+    <linearGradient id="pulseGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#B8ACDE"/>
+      <stop offset="50%" stop-color="#F6EDE7"/>
+      <stop offset="100%" stop-color="#E8B7AD"/>
+    </linearGradient>
+
+    <filter id="pulseGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style>
+    .ring-base {
+      fill: none;
+      stroke-width: 17;
+    }
+
+    .pulse {
+      fill: none;
+      stroke: url(#pulseGradient);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 42 348;
+      filter: url(#pulseGlow);
+      animation: travel 4s linear infinite;
+    }
+
+    .pulse-right {
+      animation-delay: 2s;
+    }
+
+    .wordmark {
+      font-family: "Outfit", sans-serif;
+      font-size: 88px;
+      font-weight: 700;
+      letter-spacing: -2px;
+    }
+
+    .sync-text { fill: #755568; }
+    .sound-text { fill: #D99AA7; }
+
+    @keyframes travel {
+      from { stroke-dashoffset: 390; }
+      to   { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse {
+        animation: none;
+        opacity: 0.8;
+      }
+    }
+  </style>
+
+  <!-- Two overlapping rings -->
+  <g>
+    <circle class="ring-base" cx="120" cy="110" r="62" stroke="url(#ringLeft)"/>
+    <circle class="ring-base" cx="190" cy="110" r="62" stroke="url(#ringRight)"/>
+
+    <!-- Pulse travels around the left ring, then the right -->
+    <circle class="pulse" cx="120" cy="110" r="62"/>
+    <circle class="pulse pulse-right" cx="190" cy="110" r="62"/>
+  </g>
+
+  <!-- Divider -->
+  <line
+    x1="310" y1="58" x2="310" y2="162"
+    stroke="#755568" stroke-opacity="0.35" stroke-width="2"
+  />
+
+  <!-- Wordmark -->
+  <text class="wordmark" x="350" y="137">
+    <tspan class="sync-text">Sync</tspan><tspan class="sound-text">Sound</tspan>
+  </text>
+</svg>
