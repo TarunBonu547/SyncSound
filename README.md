@@ -1,264 +1,504 @@
 # SyncSound
 
-Listen together. Create a room, share the link, and every track plays in sync for everyone in it. Two people in the same room can also start a private video call while the music keeps playing.
+**Listen together, in perfect sync.**
+
+SyncSound is a real-time synchronized music-listening platform. Create a room, share the code, and friends, couples, or anyone else can listen to the same track at the same moment — even on different devices and in different places.
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-LTS-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socket.io&logoColor=white)
+![YouTube IFrame API](https://img.shields.io/badge/YouTube_IFrame_API-FF0000?logo=youtube&logoColor=white)
+![Agora RTC](https://img.shields.io/badge/Agora_RTC-099DFD)
+![License](https://img.shields.io/badge/license-none-lightgrey)
+
+---
 
 ## Table of Contents
 
-- [Project Overview](#project-overview)
+- [Overview](#overview)
 - [Features](#features)
+- [Screenshots and Demo](#screenshots-and-demo)
+- [How It Works](#how-it-works)
 - [Technology Stack](#technology-stack)
-- [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Installation and Setup](#installation-and-setup)
 - [Environment Variables](#environment-variables)
 - [Usage Guide](#usage-guide)
 - [Synchronization and Technical Details](#synchronization-and-technical-details)
-- [Testing and Quality Checks](#testing-and-quality-checks)
-- [Screenshots and Demo](#screenshots-and-demo)
-- [Troubleshooting](#troubleshooting)
-- [Future Improvements](#future-improvements)
-- [Contribution and License](#contribution-and-license)
+- [Development and Testing](#development-and-testing)
+- [Deployment](#deployment)
+- [Limitations and Future Improvements](#limitations-and-future-improvements)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
 
-## Project Overview
+---
 
-SyncSound is a real-time synchronized music-listening web application. It lets people create or join a listening room, listen to the same YouTube video in synchronization, chat live, manage a shared queue, and start a private video call.
+## Overview
 
-The problem it solves is simple: listening to music together remotely is usually out of sync. SyncSound keeps one authoritative playback timeline on the server so every participant hears the same track at the same position, while late joiners and reconnecting clients catch up automatically.
+Listening to music together over the internet is usually broken: one person presses play a second before the other, someone buffers, and the "shared" moment drifts apart. SyncSound fixes that by keeping **one authoritative playback timeline on the server** and continuously correcting every participant's player against it.
 
-The focus is a simple, shared listening experience: one room, one queue, one timeline.
+A host creates a room and gets a short code (for example `SS-A1B2C3`). Anyone with that code — or an invite link — joins the same virtual room under a display name. From there the room shares a single YouTube-backed player, a shared queue, live chat, reactions, and an optional two-person video call. Late joiners and reconnecting clients automatically catch up to the exact position the room is at.
+
+The experience is deliberately simple: **one room, one queue, one timeline.**
+
+---
 
 ## Features
 
-Completed:
+All features below are implemented in the current codebase.
 
-- Create and join listening rooms with case-insensitive room codes.
-- Host and listener roles; member list with name, role, and client id.
-- YouTube IFrame Player integration in the stage; player created once per container.
-- Synchronized play, pause, seek, and track changes driven by the server.
-- Authoritative playback state with revision handling and drift correction.
-- Shared song queue with add, remove, and reorder.
-- YouTube song search and metadata retrieval through the backend.
-- Real-time chat using Socket.IO, server-owned and room-isolated.
-- Chat history delivered on join and reconnect.
-- Reply-capable message identifiers (server-assigned ids).
-- Song notes and dedications via `DedicationCard`.
-- Live emoji reactions with floating animations and rate limiting.
-- Agora-powered WebRTC video calls (two participants per room).
-- Reconnection and late-join synchronization.
-- Music player controls, mini player, queue panel, search, and library views.
-- Responsive layout with breakpoints and reduced-motion support.
+### Rooms and participation
+- **Create a listening room** with a room name and a display name. The creator becomes the host.
+- **Join an existing room** using a six-character room code (`SS-XXXXXX`). Codes are case-insensitive and normalized on the server.
+- **Invite links** (`/?room=SS-XXXXXX`) that auto-join the room on open.
+- **Username-based participation** — a display name (up to 24 characters) is shown to everyone; it never identifies a person, so two listeners may share a name.
+- **Member list and presence** with name, host flag, and join order, kept correct across joins, leaves, and reconnects.
+- **Host and listener roles**, with the host identity surviving a page refresh.
 
-Planned or partial:
+### Playback and music
+- **Real-time synchronized playback** of YouTube videos, driven by the server.
+- **YouTube IFrame Player integration** — the player is created once per container and reused across tracks.
+- **Play, pause, seek, and track changes** broadcast to the whole room.
+- **Five-second rewind and forward** controls.
+- **Shared music queue** with add, remove, reorder (move up/down), and "play now".
+- **YouTube search** by song, artist, or title, proxied through the backend so the API key never reaches the browser.
+- **Paste a YouTube link** (watch, `youtu.be`, or Shorts) to add a track directly.
+- **Automatic queue advance** when a track ends, advanced exactly once per track.
+- **Dedications** — attach a short note to a queued song; the author can edit or remove it.
+- **Live emoji reactions** with floating animations, rate-limited per client.
 
-- Persistent listening history (library is device-local only).
-- Shared favorites and playlists (playlists not implemented).
+### Communication and social
+- **Room chat** using Socket.IO, server-owned and isolated per room, with history delivered on join and reconnect.
+- **Reply support** with server-assigned message ids.
+- **Typing indicators** for remote participants.
+- **Two-person video call** powered by Agora RTC, with mute/camera toggles and ring/decline/hangup signaling. (Requires configuration; see [Environment Variables](#environment-variables).)
 
-## Technology Stack
+### Interface and platform
+- **Responsive desktop and mobile interfaces**, including dedicated mobile start, room, and chat layouts.
+- **Local library** of liked songs and recently played tracks, persisted per device.
+- **Recent rooms** remembered locally for quick re-entry.
+- **Media Session and background playback** handling with lock-screen metadata and reconciliation on return to the foreground.
+- **Reduced-motion support** and accessible labels throughout.
 
-Frontend:
+---
 
-- React 19 + TypeScript
-- Vite 8
-- socket.io-client 4.8
-- agora-rtc-sdk-ng 4.24
-- lucide-react
+## Screenshots and Demo
 
-Backend (`backend/`):
+No screenshots or live demo are committed to this repository yet. The `demo.html`, `room-demo.html`, `header.html`, `buttons.html`, `scrollbar.html`, and `mobile demos/` files are static design mockups, not captures of the running application.
 
-- Node.js (CommonJS)
-- Express 4.19
-- Socket.IO 4.7
-- agora-token
+When you add media, place it under `docs/screenshots/` and reference it here. Suggested placeholders:
 
-Styling:
+| Placeholder path | What it should show |
+| --- | --- |
+| `docs/screenshots/lobby.png` | The create/join room screen |
+| `docs/screenshots/room.png` | The listening room with player and queue |
+| `docs/screenshots/queue.png` | The shared queue and dedications |
+| `docs/screenshots/chat.png` | Room chat with replies and reactions |
+| `docs/screenshots/call.png` | The two-person video call window |
+| `docs/screenshots/mobile.png` | The mobile room layout |
 
-- Plain CSS with design tokens in `src/index.css` and `src/App.css`
+> No live demo URL is configured. Add one here only when the project is actually deployed.
 
-Testing:
+---
 
-- Node-based integration tests (`tests/*.js`, `tests/*.cjs`)
-- Render test using Vite SSR + jsdom
-- oxlint for linting
-- TypeScript (`tsc -b`) for type checking
+## How It Works
 
-## Architecture
+SyncSound is a single-page React application that talks to a Node/Express backend over Socket.IO. Playback happens inside a YouTube IFrame player on each client, but **the server owns the truth about where the room is in a track.**
 
 ```mermaid
 flowchart LR
-  B[Browser Client] --> R[React Frontend]
-  R --> Y[YouTube IFrame Player]
-  R <-->|Socket.IO| E[Express Backend]
-  E --> S[Room and Queue State]
-  E <-->|Signaling| A[Agora / WebRTC Video Call]
-  S --> E
+  subgraph Clients
+    U1[Listener A]
+    U2[Listener B]
+  end
+
+  U1 --> FE1[React + Vite Frontend]
+  U2 --> FE2[React + Vite Frontend]
+
+  FE1 <-->|Socket.IO events| BE[Express + Socket.IO Backend]
+  FE2 <-->|Socket.IO events| BE
+
+  FE1 --> YT1[YouTube IFrame Player]
+  FE2 --> YT2[YouTube IFrame Player]
+
+  BE --> RS[(Authoritative Room State<br/>position · revision · queue · chat)]
+  BE --> YS[YouTube Data API v3<br/>search proxy]
+  BE --> AG[Agora RTC<br/>token + signaling]
 ```
 
-Playback events (play, pause, seek, track change, track end) are sent as explicit commands to the backend. The backend updates the authoritative room state and broadcasts it to all participants in the room. Late joiners and reconnecting clients receive the current position, queue, members, and chat history.
+### Roles of each part
+
+- **React + Vite** render the interface and run the client-side player logic. Vite provides the dev server and production build.
+- **TypeScript** types the shared domain model (tracks, queue entries, playback state, chat, members) across frontend and tests.
+- **Express** exposes the HTTP endpoints (`/health`, `/api/youtube/search`, `/api/youtube/video`, `/api/agora/token`) and hosts the Socket.IO server.
+- **Socket.IO** carries all room events: join/leave, playback commands and broadcasts, queue operations, chat, typing, reactions, and call signaling.
+- **YouTube IFrame API** plays the actual video inside each client. The browser never talks to YouTube's data API directly.
+- **The backend's authoritative playback state** (`backend/roomState.js`) stores, per room, the current video, position, play/pause status, a monotonic `revision`, and a `transitionId`.
+- **Playback timestamps and revisions** let clients ignore stale broadcasts and agree on a single timeline.
+- **Client-side position prediction** estimates "where the room is right now" from the last known position plus elapsed wall-clock time.
+- **Drift correction** nudges a client whose player has fallen behind the room back onto the timeline.
+
+---
+
+## Technology Stack
+
+### Frontend
+| Technology | Use |
+| --- | --- |
+| React 19 | UI and state |
+| TypeScript | Type-safe domain model |
+| Vite 8 | Dev server and build |
+| React Router 7 | Room routing (`/room/:code`) |
+| socket.io-client 4.8 | Real-time transport |
+| agora-rtc-sdk-ng 4.24 | Two-person video call |
+| lucide-react | Icons |
+| emoji-picker-react | Reaction picker |
+
+### Backend
+| Technology | Use |
+| --- | --- |
+| Node.js (CommonJS) | Runtime |
+| Express 4 | HTTP API |
+| Socket.IO 4 | Real-time room protocol |
+| agora-token | RTC token issuance |
+| cors | Cross-origin control |
+
+### Real-time communication
+- Socket.IO rooms isolate events per room code.
+- A separate signaling channel (`backend/callSignaling.js`) relays WebRTC/Agora call setup without touching the music protocol.
+
+### Music integration
+- YouTube IFrame Player API for playback.
+- YouTube Data API v3 (server-side) for search and video metadata, with an in-memory cache.
+- `noembed.com` as a public metadata fallback for pasted links.
+
+### Development and build tools
+- TypeScript project references (`tsc -b`).
+- oxlint for linting.
+- Node-based integration tests plus a Vite SSR + jsdom render test.
+
+### Persistence
+- Room, queue, playback, and chat state are held **in memory** on the backend (no database).
+- The library, display name, and recent rooms are stored in the browser (`localStorage` / `sessionStorage`).
+
+---
 
 ## Project Structure
 
 ```
-src/
-  components/   UI components (chat, common, layout, player, queue)
-  features/call/ WebRTC call logic and floating window
-  hooks/         useRoom, useSocket, useYouTubePlayer, useLibrary, useMediaQuery
-  pages/         CreateRoom, JoinRoom, SearchView, LibraryView
-  types/         Shared TypeScript types
-  utils/         Helpers (avatar, clientId, displayName, youtubeMeta, etc.)
-backend/
-  server.js     HTTP + Socket.IO entry point
-  roomState.js  Authoritative room/playback state
-  callSignaling.js  Call signaling relay
-  youtubeSearch.js YouTube Data API proxy
-  agoraToken.js Agora token endpoint
-tests/          Integration and render tests
+SyncSound/
+├── backend/                 Node/Express + Socket.IO server (CommonJS)
+│   ├── server.js            HTTP + Socket.IO entry point, room protocol
+│   ├── roomState.js         Authoritative room/playback/queue/chat state
+│   ├── callSignaling.js     Two-person call signaling relay
+│   ├── agoraToken.js        Agora RTC token endpoint helper
+│   ├── youtubeSearch.js     YouTube Data API v3 proxy + cache
+│   └── package.json         Backend dependencies and scripts
+├── src/                     React + TypeScript frontend
+│   ├── components/
+│   │   ├── chat/            Chat panel, emoji picker
+│   │   ├── common/          Toasts, scrollbars, status, display-name field
+│   │   ├── layout/          Header, room header
+│   │   ├── player/          Main player, controls, artwork, dedications, reactions
+│   │   ├── queue/           Queue panel, queue item, add-to-queue form
+│   │   ├── MobileRoom.tsx   Mobile listening room
+│   │   ├── MobileChat.tsx   Mobile chat drawer
+│   │   └── MobileStart.tsx  Mobile start screen
+│   ├── features/call/       useVideoCall, ICE config, floating call window
+│   ├── hooks/               useRoom, useSocket, useYouTubePlayer, useLibrary, ...
+│   ├── pages/               CreateRoom, JoinRoom, SearchView, LibraryView
+│   ├── styles/              Mobile-specific CSS
+│   ├── types/               Shared TypeScript types (music.ts)
+│   ├── utils/               Client id, room code, display name, YouTube helpers
+│   ├── App.tsx              Application shell and orchestration
+│   ├── main.tsx             React entry point
+│   ├── index.css            Design tokens and base styles
+│   └── App.css / App.lounge.css
+├── tests/                   Integration and render tests
+├── public/                  Static assets (logo, favicon, icons)
+├── index.html               HTML entry point
+├── vite.config.ts           Vite configuration
+├── package.json             Frontend dependencies and scripts
+└── .env.example             Example environment configuration
 ```
+
+Generated or vendored folders (`node_modules/`, `dist/`, `dist-search/`, `.render-check/`) are intentionally omitted.
+
+---
 
 ## Installation and Setup
 
-Prerequisites: Node.js (LTS), npm.
+### Prerequisites
+- **Node.js** (LTS) and **npm**.
+- A modern browser.
+- Two separate clients to test synchronization (two windows, two browsers, or two devices).
 
+### 1. Clone the repository
 ```bash
-git clone <repo-url>
+git clone https://github.com/TarunBonu547/SyncSound.git
 cd SyncSound
-npm install
-cd backend && npm install && cd ..
 ```
 
-Start backend:
+### 2. Install frontend dependencies
+```bash
+npm install
+```
 
+### 3. Install backend dependencies
+```bash
+cd backend
+npm install
+cd ..
+```
+
+### 4. Configure environment variables
+Copy the example file and fill in any values you need:
+```bash
+cp .env.example .env
+```
+The defaults work for local development with no changes. See [Environment Variables](#environment-variables) for the full list.
+
+### 5. Start the backend
+Use a dedicated terminal window. The backend must stay running.
 ```bash
 node backend/server.js
 ```
+The backend listens on `http://localhost:4000` by default.
 
-Start frontend:
-
+### 6. Start the frontend
+Use a **second** terminal window.
 ```bash
 npm run dev
 ```
+Vite serves the app on `http://localhost:5173` by default.
 
-Open `http://localhost:5173`. Backend runs on `http://localhost:4000`.
+### 7. Open the application
+Open `http://localhost:5173` in your browser.
 
-To test two clients: open two browser windows/tabs (or an incognito window) and join the same room code.
+### 8. Connect multiple devices to the same room
+- On the same machine, open a second window or an incognito window and join with the same room code.
+- On separate devices on the same network, set `VITE_SOCKET_URL` (and `VITE_API_URL`) in the frontend `.env` to the backend machine's reachable address (for example `http://192.168.1.20:4000`), then restart the frontend.
+- Share the room code or the invite link with the other participants.
+
+> The backend and frontend run as two separate processes and must both be running.
+
+---
 
 ## Environment Variables
 
-Frontend (`.env` or `.env.local`):
+`.env*` files are ignored by git. Never commit real credentials. The tables below cover every variable the code actually reads; `.env.example` currently documents a subset.
 
-| Variable | Required | Purpose |
+### Frontend (`.env` or `.env.local`)
+
+| Variable | Required | Purpose | Safe example |
+| --- | --- | --- | --- |
+| `VITE_SOCKET_URL` | optional | Backend Socket.IO URL | `http://localhost:4000` |
+| `VITE_API_URL` | optional | REST API base; defaults to `VITE_SOCKET_URL` | `http://localhost:4000` |
+| `VITE_AGORA_APP_ID` | required for calls | Agora App ID used by the browser; must match the backend `AGORA_APP_ID` | `your-agora-app-id` |
+| `VITE_ICE_SERVERS` | optional | JSON array of ICE servers | `[{"urls":"stun:stun.l.google.com:19302"}]` |
+| `VITE_TURN_URL` | optional | Single TURN server (used if `VITE_ICE_SERVERS` has none) | `turn:turn.example.com:3478` |
+| `VITE_TURN_USERNAME` | optional | TURN username | `user` |
+| `VITE_TURN_CREDENTIAL` | optional | TURN credential | `short-lived-secret` |
+| `VITE_SYNC_DEBUG` | optional | `1` enables `[sync]` browser logs | `1` |
+
+> TURN credentials are visible to the browser by design. Use short-lived credentials and rotate them.
+
+### Backend (process environment)
+
+| Variable | Required | Purpose | Safe example |
+| --- | --- | --- | --- |
+| `PORT` | optional | Backend port; defaults to `4000` | `4000` |
+| `FRONTEND_URL` | optional | Comma-separated allowed CORS origins; defaults to `*` | `http://localhost:5173` |
+| `ROOM_TTL_MS` | optional | Empty-room lifetime in ms; defaults to `300000` (5 min) | `300000` |
+| `SYNC_DEBUG` | optional | `1` enables sync diagnostics | `1` |
+| `YOUTUBE_API_KEY` | optional | YouTube Data API v3 key; search is disabled without it | `your-youtube-api-key` |
+| `YOUTUBE_SEARCH_CACHE_MS` | optional | Search cache TTL in ms; `0` disables | `60000` |
+| `YOUTUBE_API_BASE_URL` | optional | YouTube API base (tests only) | `https://www.googleapis.com/youtube/v3` |
+| `AGORA_APP_ID` | required for calls | Agora App ID | `your-agora-app-id` |
+| `AGORA_APP_CERTIFICATE` | required for calls | Agora App Certificate | `your-agora-app-certificate` |
+
+### Tests (optional)
+
+| Variable | Purpose | Safe example |
 | --- | --- | --- |
-| `VITE_SOCKET_URL` | optional | Backend URL; defaults to `http://localhost:4000` |
-| `VITE_API_URL` | optional | REST API URL; defaults to socket server |
-| `VITE_ICE_SERVERS` | optional | JSON array of ICE servers |
-| `VITE_TURN_URL` | optional | Single TURN server URL |
-| `VITE_TURN_USERNAME` | optional | TURN username |
-| `VITE_TURN_CREDENTIAL` | optional | TURN credential |
+| `BACKEND_URL` | Backend URL used by integration tests; defaults to `http://localhost:4000` | `http://localhost:4000` |
 
-Backend (process env):
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `PORT` | optional | Backend port; defaults to `4000` |
-| `ROOM_TTL_MS` | optional | Empty room lifetime; defaults to 5 minutes |
-| `SYNC_DEBUG` | optional | `1` enables sync diagnostics |
-| `YOUTUBE_API_KEY` | optional | YouTube Data API v3 key (search disabled without it) |
-| `YOUTUBE_SEARCH_CACHE_MS` | optional | Search cache TTL; `0` disables |
-| `YOUTUBE_API_BASE_URL` | optional | YouTube API base (tests only) |
-
-Copy `.env.example` to `.env` and fill in values. Never commit real credentials.
+---
 
 ## Usage Guide
 
-1. Launch SyncSound (backend then frontend).
-2. Create a listening room (or join with a room code).
-3. Invite another participant using the room code or invite link.
-4. Add a YouTube song via search or pasted link.
-5. Play, pause, and seek together.
-6. Add songs to the shared queue.
-7. Chat and reply to messages.
-8. Attach a dedication to a song.
-9. Send live song reactions.
-10. Start a video call (requires HTTPS outside localhost and TURN for strict NATs).
+1. **Open SyncSound** in your browser (`http://localhost:5173`).
+2. **Enter a display name** — the name others will see in the room and chat.
+3. **Create a room** (with a room name) or **join an existing room** using a room code.
+4. **Share the room code or invite link** with the people you want to listen with.
+5. **Search for music** by song, artist, or title, or **paste a YouTube link**, then add it to the queue or play it now.
+6. **Listen together** — playback is synchronized for everyone in the room.
+7. **Control playback** with play/pause, seek, five-second skip, and previous/next; **manage the shared queue** by adding, removing, or reordering tracks.
+8. **Chat, reply, react, and dedicate** songs, or start a two-person video call (when configured).
+
+---
 
 ## Synchronization and Technical Details
 
-- Authoritative room playback state lives in `backend/roomState.js`.
-- Playback commands are explicit; the server broadcasts authoritative state with revision handling.
-- Drift correction is applied on the client via `useYouTubePlayer`.
-- Late joiners and reconnecting clients receive current position, queue, members, and chat history.
-- Track-end handling advances the queue exactly once; stale/duplicate end events are rejected.
-- Socket.IO rooms isolate events per room.
-- Reactions are rate-limited and expire with floating animations.
-- Dedications and reply metadata are attached to chat/queue items as implemented.
+### Server-authoritative playback model
+The room timeline lives on the server (`backend/roomState.js`). Each room stores the current video, a `positionSeconds` anchor, an `updatedAt` timestamp, a `playbackStatus` (`playing` / `paused` / `ended`), a monotonic `revision`, and a `transitionId`.
 
-## Testing and Quality Checks
+Only **explicit user actions** (play, pause, seek) and the **track lifecycle** (track ended) are accepted as commands. A passive reading of a client's player position is never accepted, so a lagging client cannot drag the whole room backward.
 
-Start the backend first, then run tests:
+### Timestamp-based position calculation
+While the room is playing, the expected position grows with wall-clock time:
+```
+expectedPosition = position + max(0, (now - updatedAt) / 1000)
+```
+Every broadcast includes `serverNow`, which clients use to estimate the offset between the server clock and their own (keeping the smallest observed offset, which had the least network delay).
 
+### Revisions and stale-update rejection
+Each state change bumps `revision`. Clients drop any update whose revision is not newer than the last applied one, so out-of-order or duplicate broadcasts are ignored.
+
+### Drift correction and prediction
+Each client predicts the room position from the last snapshot plus elapsed time. A once-per-second check compares the local player time against the prediction; if the difference exceeds the drift threshold (about 1.2 s), the client seeks to the predicted position. A stalled player (buffering or autoplay-blocked) is restarted after repeated observations.
+
+### Track changes and end handling
+Selecting a queue item is a track change: new video, position `0`, playing. When a video reaches the end, the client reports `TRACK_ENDED` with the `transitionId`; the server advances the queue exactly once and rejects stale or duplicate end events.
+
+### Late join and reconnect
+On join and on every reconnect, the server sends the joining client the current playback snapshot, queue, members, chat history, and drawing state, so it immediately matches the room.
+
+### Honest limitations of YouTube synchronization
+- The YouTube IFrame API has no absolute "sync to this exact frame" primitive; SyncSound aligns by position and corrects drift, which is best-effort rather than frame-perfect.
+- Browser autoplay policies may block the first play; the UI asks for a click in that case.
+- Buffering and network jitter cause temporary, self-correcting drift.
+- Some videos are blocked from embedding by their owner and cannot be played.
+- Mobile browsers throttle or suspend background tabs, so true background audio is not guaranteed; the player realigns on return to the foreground.
+
+---
+
+## Development and Testing
+
+### Development
+```bash
+node backend/server.js   # terminal 1
+npm run dev              # terminal 2
+```
+
+### Production build and preview
+```bash
+npm run build     # tsc -b && vite build  -> dist/
+npm run preview   # preview the production build
+```
+
+### Type checking
+Type checking is part of `npm run build` (`tsc -b`). There is no separate type-check script.
+
+### Linting
+```bash
+npm run lint
+```
+
+### Automated tests
+Start the backend first, then run the suite:
 ```bash
 node backend/server.js
 npm test
 ```
 
-Individual commands:
+Individual test scripts:
 
-```bash
-npm run test:room
-npm run test:chat
-npm run test:queue
-npm run test:display-name
-npm run test:ice-config
-npm run test:search
-npm run test:render
-npm run lint
-npm run build
-npm run preview
-```
+| Command | Covers |
+| --- | --- |
+| `npm run test:room` | Room creation, joining, members, host, leaving, presence |
+| `npm run test:chat` | Chat rules and room isolation |
+| `npm run test:queue` | Queue add/remove/reorder/play commands |
+| `npm run test:display-name` | Display-name normalization |
+| `npm run test:ice-config` | ICE/TURN configuration |
+| `npm run test:search` | YouTube search (backend + client) |
+| `npm run test:render` | Full UI render test (Vite SSR + jsdom) |
 
 Backend scripts:
-
 ```bash
 npm --prefix backend start
 npm --prefix backend run dev
 ```
 
-Tests cover room lifecycle, chat rules and isolation, queue commands, display names, ICE config, YouTube search (backend + client), and a full render test of the UI.
+> There is no continuous-integration configuration in the repository.
 
-## Screenshots and Demo
+---
 
-Screenshots are not included. Suggested placeholders:
+## Deployment
 
-- `docs/screenshots/lobby.png`
-- `docs/screenshots/room.png`
-- `docs/screenshots/queue.png`
-- `docs/screenshots/chat.png`
-- `docs/screenshots/call.png`
+Deployment is **not configured** in this repository — no hosting or CI files are present, and there is no live URL. The notes below describe what a deployment requires.
 
-## Troubleshooting
+### Build
+- Run `npm run build` to produce the static frontend in `dist/`.
+- Run the backend with `node backend/server.js` (or `npm --prefix backend start`).
 
-- YouTube videos that cannot be embedded: search filters to embeddable videos; some videos are blocked by their owner.
-- Browser extensions blocking YouTube requests: disable ad blockers/privacy extensions for localhost.
-- Backend connection failures: verify `VITE_SOCKET_URL` and that backend is running.
-- Incorrect environment variables: check `.env` and restart both processes.
-- Room joining/reconnect issues: ensure same room code; reconnect re-joins automatically.
-- Video-call permissions: requires HTTPS outside localhost; allow camera/mic.
-- Localhost/network: use `http://localhost:5173`; ensure ports 5173 and 4000 are free.
+### Requirements
+- **Static hosting for the frontend** over **HTTPS** (browsers require a secure origin for camera/microphone access; `localhost` is treated as secure).
+- **A Node process for the backend**, reachable from the frontend.
+- **Frontend configuration**: set `VITE_SOCKET_URL` and `VITE_API_URL` to the backend's public URL at build time.
+- **Backend configuration**: set `FRONTEND_URL` to the frontend origin(s) for CORS, and `PORT` as required by the host.
+- **WebSocket support** must be enabled on the host/proxy (Socket.IO uses WebSocket with polling fallback).
+- **Single backend instance**: room, queue, playback, and chat state are held in memory, so the backend is not horizontally scalable and does not persist across restarts. Use one instance (or add shared/persistent state before scaling out).
+- **Video calls** additionally require `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `VITE_AGORA_APP_ID`, plus a **TURN server** for restrictive networks.
 
-## Future Improvements
+---
 
-- Persistent listening history.
-- Shared favorites and playlists.
-- Better mobile optimization.
-- Additional accessibility improvements.
+## Limitations and Future Improvements
 
-## Contribution and License
+### Current limitations
+- No account system or authentication; identity is a per-tab client id and a display name.
+- All room state is in memory: no persistence, no cross-restart survival, single backend instance only.
+- The library (liked/recent) and recent rooms are device-local, not shared or synced.
+- YouTube synchronization is best-effort (see [Synchronization and Technical Details](#synchronization-and-technical-details)).
+- Mobile background audio is limited by browser policy.
+- No deployment or CI configuration is included.
 
-Contributions are welcome. Open an issue or pull request with a clear description. Run `npm run lint`, `npm run build`, and `npm test` before submitting.
+### Future improvements (not yet implemented)
+- Persistent listening history and shared favorites/playlists.
+- Accounts, authentication, and user profiles.
+- Shared drawing, sticky notes, checklists, and pinned photos (protocol/state scaffolding exists but is not exposed in the UI).
+- Horizontal scaling via shared/persistent state.
+- Automated CI and a deployment pipeline.
 
-No license file is present in the repository; do not assume an open-source license. Add a `LICENSE` file if you intend to distribute.
+---
 
-## Missing Configuration Details
+## Contributing
 
-- Agora App ID/token endpoint configuration could not be fully verified; inspect `backend/agoraToken.js` for exact requirements.
-- No deployment URL or hosting configuration is documented.
-- No CI configuration is present.
+Contributions are welcome.
+
+1. Fork the repository and create a branch.
+2. Make your changes.
+3. Run the checks before submitting:
+   ```bash
+   npm run lint
+   npm run build
+   node backend/server.js   # in one terminal
+   npm test                 # in another
+   ```
+4. Open a pull request with a clear description of the change.
+
+---
+
+## License
+
+No license file is present in this repository. All rights are reserved by the author unless a license is added. Do not assume an open-source license; add a `LICENSE` file if you intend to distribute the project.
+
+---
+
+## Acknowledgements
+
+SyncSound is built on the shoulders of the following open-source technologies and services:
+
+- [React](https://react.dev/) and [Vite](https://vite.dev/) — the frontend foundation.
+- [TypeScript](https://www.typescriptlang.org/) — type safety across the stack.
+- [Node.js](https://nodejs.org/) and [Express](https://expressjs.com/) — the backend.
+- [Socket.IO](https://socket.io/) — real-time room communication.
+- [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) and [YouTube Data API v3](https://developers.google.com/youtube/v3) — music playback and search.
+- [Agora](https://www.agora.io/) — the two-person video call.
+- [noembed](https://noembed.com/) — public video metadata fallback.
+- [lucide-react](https://lucide.dev/) and [emoji-picker-react](https://github.com/aminekun88/emoji-picker-react) — icons and reactions.
+- [oxlint](https://oxc.rs/) — fast linting.
