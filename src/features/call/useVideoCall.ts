@@ -14,11 +14,31 @@ const RING_TIMEOUT_MS = 45_000;
 
 type Role = 'caller' | 'callee' | null;
 
-function describeMediaError(err: unknown): CallError {
-  const name = (err as { name?: string })?.name || '';
-  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return { code: 'permission', message: 'Camera and microphone access was denied.' };
-  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return { code: 'device', message: 'No camera or microphone found.' };
-  return { code: 'unknown', message: 'Camera and microphone could not be started.' };
+function describeMediaError(err: unknown, device: 'camera' | 'microphone' | 'camera and microphone'): CallError {
+  const mediaError = err as { name?: string; code?: string };
+  const name = mediaError?.name || '';
+  const code = mediaError?.code || '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || code === 'PERMISSION_DENIED') {
+    return { code: 'permission', message: `Access to the ${device} was denied.` };
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || code === 'DEVICE_NOT_FOUND' || code === 'NOT_FOUND') {
+    return { code: 'device', message: `No ${device} device was found.` };
+  }
+  return { code: 'unknown', message: `The ${device} could not be started.` };
+}
+
+function closeLocalTrack(track: IMicrophoneAudioTrack | ICameraVideoTrack | null, kind: 'audio' | 'video') {
+  if (!track) return;
+  try {
+    track.stop();
+  } catch (err) {
+    console.warn(`[call] failed to stop local ${kind} track`, err);
+  }
+  try {
+    track.close();
+  } catch (err) {
+    console.warn(`[call] failed to close local ${kind} track`, err);
+  }
 }
 
 export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | null; roomCode: string | null; clientId: string | null }) {
@@ -29,6 +49,8 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micEnabled, setMicEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [micPending, setMicPending] = useState(false);
+  const [cameraPending, setCameraPending] = useState(false);
   const [remoteMicEnabled, setRemoteMicEnabled] = useState(true);
   const [remoteCameraEnabled, setRemoteCameraEnabled] = useState(true);
   const [remoteAudioBlocked, setRemoteAudioBlocked] = useState(false);
@@ -42,6 +64,8 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
   const incomingRef = useRef<IncomingCall | null>(null);
   const micRef = useRef(true);
   const cameraRef = useRef(true);
+  const micPendingRef = useRef(false);
+  const cameraPendingRef = useRef(false);
   const ringTimerRef = useRef<number | null>(null);
   const connectTimerRef = useRef<number | null>(null);
   const statusRef = useRef<CallStatus>(status);
@@ -56,15 +80,25 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
 
   const teardown = useCallback(async () => {
     clearTimers();
-    try { if (localAudioRef.current) { localAudioRef.current.stop(); localAudioRef.current.close(); } } catch {}
-    try { if (localVideoRef.current) { localVideoRef.current.stop(); localVideoRef.current.close(); } } catch {}
+    const audioTrack = localAudioRef.current;
+    const videoTrack = localVideoRef.current;
     localAudioRef.current = null;
     localVideoRef.current = null;
+    closeLocalTrack(audioTrack, 'audio');
+    closeLocalTrack(videoTrack, 'video');
     const client = clientRef.current;
+    clientRef.current = null;
     if (client) {
-      try { await client.leave(); } catch {}
-      try { client.removeAllListeners(); } catch {}
-      clientRef.current = null;
+      try {
+        client.removeAllListeners();
+      } catch (err) {
+        console.warn('[call] failed to remove Agora event listeners', err);
+      }
+      try {
+        await client.leave();
+      } catch (err) {
+        console.warn('[call] failed to leave the Agora channel', err);
+      }
     }
     callIdRef.current = null;
     roleRef.current = null;
@@ -84,23 +118,36 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
   }, [clearTimers]);
 
   const acquireMedia = useCallback(async (wantVideo: boolean) => {
+    let audioTrack: IMicrophoneAudioTrack;
     try {
-      const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
-      let videoTrack: ICameraVideoTrack | null = null;
-      let audioOnly = false;
-      if (wantVideo) {
-        try { videoTrack = await AgoraRTC.createCameraVideoTrack(); } catch { audioOnly = true; }
-      }
-       localAudioRef.current = audioTrack;
-       localVideoRef.current = videoTrack;
-       const stream = new MediaStream();
-       if (audioTrack?.getMediaStreamTrack) stream.addTrack(audioTrack.getMediaStreamTrack());
-       if (videoTrack?.getMediaStreamTrack) stream.addTrack(videoTrack.getMediaStreamTrack());
-       setLocalStream(stream);
-      return { ok: true, audioOnly, error: null as CallError | null };
+      audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
     } catch (err) {
-      return { ok: false, audioOnly: false, error: describeMediaError(err) };
+      return { ok: false, audioOnly: false, error: describeMediaError(err, 'microphone') };
     }
+
+    let videoTrack: ICameraVideoTrack | null = null;
+    let cameraError: CallError | null = null;
+    if (wantVideo) {
+      try {
+        videoTrack = await AgoraRTC.createCameraVideoTrack();
+      } catch (err) {
+        cameraError = describeMediaError(err, 'camera');
+      }
+    }
+
+    localAudioRef.current = audioTrack;
+    localVideoRef.current = videoTrack;
+    micRef.current = true;
+    cameraRef.current = Boolean(videoTrack);
+    setMicEnabled(true);
+    setCameraEnabled(Boolean(videoTrack));
+    setMicPending(false);
+    setCameraPending(false);
+    const stream = new MediaStream();
+    stream.addTrack(audioTrack.getMediaStreamTrack());
+    if (videoTrack) stream.addTrack(videoTrack.getMediaStreamTrack());
+    setLocalStream(stream);
+    return { ok: true, audioOnly: !videoTrack, error: cameraError };
   }, []);
 
   const fetchToken = useCallback(async (channel: string, uid: string) => {
@@ -137,10 +184,6 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
     client.on('user-left', () => {
       setRemoteStream(null);
     });
-    client.on('user-unpublished', () => {});
-    client.on('user-left', () => {
-      setRemoteStream(null);
-    });
     await client.join(appId, channel, token, effectiveUid);
     const tracks: (IMicrophoneAudioTrack | ICameraVideoTrack)[] = [];
     if (localAudioRef.current) tracks.push(localAudioRef.current);
@@ -161,7 +204,20 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
       if (!res?.ok) { await teardown(); setError({ code: 'busy', message: res?.error || 'could not start' }); setStatus('failed'); return; }
       callIdRef.current = res.callId || null;
       roleRef.current = 'caller';
-      try { await joinAgora(roomCode as string, (clientId || socket?.id || '') as string); } catch { await teardown(); setError({ code: 'network', message: 'join failed' }); setStatus('failed'); return; }
+      try {
+        await joinAgora(roomCode as string, (clientId || socket?.id || '') as string);
+        socket.emit('call:media', {
+          code: roomCode,
+          callId: callIdRef.current,
+          mic: micRef.current,
+          camera: cameraRef.current,
+        });
+      } catch {
+        await teardown();
+        setError({ code: 'network', message: 'join failed' });
+        setStatus('failed');
+        return;
+      }
       ringTimerRef.current = window.setTimeout(async () => {
         if (statusRef.current === 'connected' || statusRef.current === 'connecting') return;
         await teardown(); setError({ code: 'timeout', message: 'Nobody answered.' }); setStatus('failed');
@@ -172,6 +228,7 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
   const acceptCall = useCallback(async () => {
     const call = incomingRef.current;
     if (!socket || !roomCode || !call) return;
+    setError(null);
     setStatus('requesting');
     const { ok, audioOnly: noVideo, error: mediaError } = await acquireMedia(call.media !== 'audio');
     if (!ok) { setError(mediaError); setStatus('failed'); incomingRef.current = null; setIncoming(null); socket.emit('call:decline', { code: roomCode, callId: call.callId }); return; }
@@ -184,7 +241,19 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
     setStatus('connecting');
     socket.emit('call:accept', { code: roomCode, callId: call.callId }, async (res: { ok?: boolean; error?: string }) => {
       if (!res?.ok) { await teardown(); setError({ code: 'busy', message: res?.error || 'could not accept' }); setStatus('failed'); return; }
-      try { await joinAgora(roomCode as string, (clientId || socket?.id || '') as string); } catch { await teardown(); setError({ code: 'network', message: 'join failed' }); setStatus('failed'); }
+      try {
+        await joinAgora(roomCode as string, (clientId || socket?.id || '') as string);
+        socket.emit('call:media', {
+          code: roomCode,
+          callId: call.callId,
+          mic: micRef.current,
+          camera: cameraRef.current,
+        });
+      } catch {
+        await teardown();
+        setError({ code: 'network', message: 'join failed' });
+        setStatus('failed');
+      }
     });
   }, [socket, roomCode, acquireMedia, teardown, joinAgora]);
 
@@ -203,22 +272,48 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
     setStatus('ended');
   }, [socket, roomCode, teardown]);
 
-  const toggleMic = useCallback(() => {
+  const toggleMic = useCallback(async () => {
     const t = localAudioRef.current;
     if (!t) return;
-    t.setEnabled(!micRef.current);
-    micRef.current = !micRef.current;
-    setMicEnabled(micRef.current);
-    if (socket && roomCode && callIdRef.current) socket.emit('call:media', { code: roomCode, callId: callIdRef.current, mic: micRef.current, camera: cameraRef.current });
+    if (micPendingRef.current) return;
+    const enabled = !micRef.current;
+    micPendingRef.current = true;
+    setMicPending(true);
+    try {
+      await t.setEnabled(enabled);
+      micRef.current = enabled;
+      setMicEnabled(enabled);
+      if (socket && roomCode && callIdRef.current) {
+        socket.emit('call:media', { code: roomCode, callId: callIdRef.current, mic: enabled, camera: cameraRef.current });
+      }
+    } catch (err) {
+      setError(describeMediaError(err, 'microphone'));
+    } finally {
+      micPendingRef.current = false;
+      setMicPending(false);
+    }
   }, [socket, roomCode]);
 
-  const toggleCamera = useCallback(() => {
+  const toggleCamera = useCallback(async () => {
     const t = localVideoRef.current;
     if (!t) return;
-    t.setEnabled(!cameraRef.current);
-    cameraRef.current = !cameraRef.current;
-    setCameraEnabled(cameraRef.current);
-    if (socket && roomCode && callIdRef.current) socket.emit('call:media', { code: roomCode, callId: callIdRef.current, mic: micRef.current, camera: cameraRef.current });
+    if (cameraPendingRef.current) return;
+    const enabled = !cameraRef.current;
+    cameraPendingRef.current = true;
+    setCameraPending(true);
+    try {
+      await t.setEnabled(enabled);
+      cameraRef.current = enabled;
+      setCameraEnabled(enabled);
+      if (socket && roomCode && callIdRef.current) {
+        socket.emit('call:media', { code: roomCode, callId: callIdRef.current, mic: micRef.current, camera: enabled });
+      }
+    } catch (err) {
+      setError(describeMediaError(err, 'camera'));
+    } finally {
+      cameraPendingRef.current = false;
+      setCameraPending(false);
+    }
   }, [socket, roomCode]);
 
   const reportRemoteAudioBlocked = useCallback((b: boolean) => setRemoteAudioBlocked(b), []);
@@ -268,7 +363,7 @@ export function useVideoCall({ socket, roomCode, clientId }: { socket: Socket | 
   useEffect(() => { return () => { teardown(); }; }, [teardown]);
 
   return {
-    status, error, incoming, localStream, remoteStream, micEnabled, cameraEnabled,
+    status, error, incoming, localStream, remoteStream, micEnabled, cameraEnabled, micPending, cameraPending,
     remoteMicEnabled, remoteCameraEnabled, remoteAudioBlocked, audioOnly,
     startCall, acceptCall, declineCall, endCall, toggleMic, toggleCamera,
     reportRemoteAudioBlocked, dismiss,

@@ -11,7 +11,6 @@ import {
   Maximize,
   Loader2,
   Volume2,
-  GripHorizontal,
 } from 'lucide-react';
 import type { VideoCall } from './useVideoCall';
 import LiquidScrollbar from '../../components/common/LiquidScrollbar';
@@ -27,12 +26,11 @@ type FloatingCallWindowProps = {
   peerName?: string | null;
 };
 
-const MIN_WIDTH = 280;
-const MIN_HEIGHT = 360;
-const MAX_WIDTH = 560;
-const MINIMIZED_HEIGHT = 64;
+const MIN_WIDTH = 420;
+const MIN_HEIGHT = 350;
+const MAX_WIDTH = 960;
 /** The space the window keeps to the edges of the screen. */
-const MARGIN = 16;
+const MARGIN = 10;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -44,7 +42,7 @@ function clamp(value: number, min: number, max: number) {
  * The window lives above the application: it is positioned with `fixed`, so
  * opening, moving or resizing it never moves the player, the queue or the
  * chat. It is hidden completely until the video call is asked for, and
- * closing it only hides the window - an active call keeps running.
+ * minimizing hides the window while an active call keeps running.
  */
 export default function FloatingCallWindow({
   call,
@@ -61,6 +59,8 @@ export default function FloatingCallWindow({
     remoteStream,
     micEnabled,
     cameraEnabled,
+    micPending,
+    cameraPending,
     remoteMicEnabled,
     remoteCameraEnabled,
     remoteAudioBlocked,
@@ -78,45 +78,15 @@ export default function FloatingCallWindow({
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const callBodyRef = useRef<HTMLDivElement>(null);
 
-  // Callback refs: attach the stream as soon as the element mounts, so a
-  // video element that appears after its stream was set still receives it.
-  const setRemoteVideoRef = useCallback((el: HTMLVideoElement | null) => {
-    remoteVideoRef.current = el;
-    if (!el || !remoteStream) return;
-    if (el.srcObject !== remoteStream) el.srcObject = remoteStream;
-    if (typeof console !== 'undefined') {
-      console.debug('[call] remote video mounted', {
-        hasStream: Boolean(remoteStream),
-        tracks: remoteStream.getTracks().map((t) => t.kind),
-        videoWidth: el.videoWidth,
-        videoHeight: el.videoHeight,
-        readyState: el.readyState,
-        paused: el.paused,
-      });
-    }
-  }, [remoteStream]);
-
-  const setLocalVideoRef = useCallback((el: HTMLVideoElement | null) => {
-    localVideoRef.current = el;
-    if (!el || !localStream) return;
-    if (el.srcObject !== localStream) el.srcObject = localStream;
-    if (typeof console !== 'undefined') {
-      console.debug('[call] local video mounted', {
-        hasStream: Boolean(localStream),
-        tracks: localStream.getTracks().map((t) => ({ kind: t.kind, readyState: t.readyState, enabled: t.enabled })),
-        videoWidth: el.videoWidth,
-        videoHeight: el.videoHeight,
-        readyState: el.readyState,
-        paused: el.paused,
-      });
-    }
-  }, [localStream]);
   const windowRef = useRef<HTMLDivElement | null>(null);
 
-  const [frame, setFrame] = useState({ x: 0, y: 0, width: 400, height: 560 });
+  const [frame, setFrame] = useState({ x: 0, y: 0, width: 920, height: 590 });
+  const [maximized, setMaximized] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [resizing, setResizing] = useState(false);
+  const hasPositionedRef = useRef(false);
+  const previousFrameRef = useRef<typeof frame | null>(null);
 
   const gestureRef = useRef<{
     mode: 'move' | string | null;
@@ -133,41 +103,66 @@ export default function FloatingCallWindow({
   const live = status === 'calling' || status === 'ringing' || status === 'connecting' || status === 'connected';
 
   /** The size the window may have right now. */
-  const limits = () => {
+  const limits = useCallback(() => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const minW = Math.min(MIN_WIDTH, Math.max(0, vw - MARGIN * 2));
+    const minH = Math.min(MIN_HEIGHT, Math.max(0, vh - MARGIN * 2));
     return {
-      maxW: Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, vw - MARGIN * 2)),
-      maxH: Math.max(MIN_HEIGHT, Math.min(Math.floor(vh * 0.86), vh - MARGIN * 2)),
+      minW,
+      minH,
+      maxW: Math.max(minW, Math.min(MAX_WIDTH, vw - MARGIN * 2)),
+      maxH: Math.max(minH, vh - MARGIN * 2),
     };
-  };
+  }, []);
 
-  // Place the window above the mini player when it opens.
+  useEffect(() => {
+    if (open) setMinimized(false);
+  }, [open]);
+
+  // Center the window the first time; later restores keep its last position.
   useEffect(() => {
     if (!open || !windowRef.current) return;
-    const { maxW, maxH } = limits();
-    const width = Math.min(frame.width, maxW);
-    const height = Math.min(frame.height, maxH);
-    setFrame({
-      width,
-      height,
-      x: clamp(window.innerWidth - width - MARGIN, 0, Math.max(0, window.innerWidth - width)),
-      // The mini player is 92px high, the window sits above it.
-      y: clamp(window.innerHeight - height - 104, 0, Math.max(0, window.innerHeight - height)),
+    const { minW, minH, maxW, maxH } = limits();
+    setFrame((current) => {
+      const width = clamp(current.width, minW, maxW);
+      const height = clamp(current.height, minH, maxH);
+      if (!hasPositionedRef.current) {
+        hasPositionedRef.current = true;
+        return {
+          width,
+          height,
+          x: Math.max(MARGIN, (window.innerWidth - width) / 2),
+          y: Math.max(MARGIN, (window.innerHeight - height) / 2),
+        };
+      }
+      return {
+        width,
+        height,
+        x: clamp(current.x, 0, Math.max(0, window.innerWidth - width)),
+        y: clamp(current.y, 0, Math.max(0, window.innerHeight - height)),
+      };
     });
     windowRef.current.focus();
-    // The window is placed once, when it opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, limits]);
 
   // Keep the window inside the viewport when the viewport changes.
   useEffect(() => {
     if (!open) return;
     const onResize = () => {
-      const { maxW, maxH } = limits();
+      const { minW, minH, maxW, maxH } = limits();
+      if (maximized) {
+        setFrame({
+          x: MARGIN,
+          y: MARGIN,
+          width: window.innerWidth - MARGIN * 2,
+          height: window.innerHeight - MARGIN * 2,
+        });
+        return;
+      }
       setFrame((f) => {
-        const width = clamp(f.width, MIN_WIDTH, maxW);
-        const height = clamp(f.height, MIN_HEIGHT, maxH);
+        const width = clamp(f.width, minW, maxW);
+        const height = clamp(f.height, minH, maxH);
         return {
           width,
           height,
@@ -178,7 +173,7 @@ export default function FloatingCallWindow({
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [open]);
+  }, [open, maximized, limits]);
 
   // Attach the streams to the video elements. The refs are read at attach
   // time, so a video element that mounts later still receives its stream.
@@ -187,21 +182,12 @@ export default function FloatingCallWindow({
     if (!el) return;
     if (el.srcObject !== remoteStream) el.srcObject = remoteStream;
     if (!remoteStream) return;
-    if (typeof console !== 'undefined') {
-      console.debug('[call] remote video element', {
-        hasStream: Boolean(remoteStream),
-        tracks: remoteStream.getTracks().map((t) => t.kind),
-        videoWidth: el.videoWidth,
-        videoHeight: el.videoHeight,
-        status,
-      });
-    }
     const attempt = el.play();
     if (attempt) {
       attempt
         .then(() => reportRemoteAudioBlocked(false))
         .catch((err) => {
-          if (typeof console !== 'undefined') console.debug('[call] remote play() rejected', { name: (err as { name?: string })?.name });
+          console.debug('[call] remote video playback was blocked', { name: (err as { name?: string })?.name });
           reportRemoteAudioBlocked(true);
           // Mobile browsers may reject the first attempt: retry once.
           window.setTimeout(() => {
@@ -212,25 +198,20 @@ export default function FloatingCallWindow({
           }, 600);
         });
     }
-  }, [remoteStream, reportRemoteAudioBlocked, status]);
+    return () => {
+      if (el.srcObject === remoteStream) el.srcObject = null;
+    };
+  }, [remoteStream, reportRemoteAudioBlocked, status, open]);
 
   useEffect(() => {
     const el = localVideoRef.current;
     if (!el) return;
     if (el.srcObject !== localStream) el.srcObject = localStream;
     if (!localStream) return;
-    if (typeof console !== 'undefined') {
-      console.debug('[call] local preview element', {
-        hasStream: Boolean(localStream),
-        tracks: localStream.getTracks().map((t) => ({ kind: t.kind, enabled: t.enabled, readyState: t.readyState, muted: t.muted })),
-        videoWidth: el.videoWidth,
-        videoHeight: el.videoHeight,
-      });
-    }
     const attempt = el.play();
     if (attempt) {
       attempt.catch(() => {
-        if (typeof console !== 'undefined') console.debug('[call] local play() rejected');
+        console.debug('[call] local preview playback was blocked');
         // Retry once: mobile browsers can be strict about the first attempt.
         window.setTimeout(() => {
           const e2 = localVideoRef.current;
@@ -240,7 +221,10 @@ export default function FloatingCallWindow({
         }, 600);
       });
     }
-  }, [localStream, status]);
+    return () => {
+      if (el.srcObject === localStream) el.srcObject = null;
+    };
+  }, [localStream, status, open]);
 
   // Escape hides the window without ending a live call.
   useEffect(() => {
@@ -282,7 +266,7 @@ export default function FloatingCallWindow({
     const dy = e.clientY - g.startY;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const { maxW, maxH } = limits();
+    const { minW, minH, maxW, maxH } = limits();
 
     let x = g.startXPos;
     let y = g.startYPos;
@@ -294,16 +278,16 @@ export default function FloatingCallWindow({
         x = clamp(g.startXPos + dx, 0, Math.max(0, vw - w));
         y = clamp(g.startYPos + dy, 0, Math.max(0, vh - h));
       } else if (mode.includes('e')) {
-        w = clamp(g.startW + dx, MIN_WIDTH, maxW);
+        w = clamp(g.startW + dx, minW, maxW);
       } else if (mode.includes('w')) {
-        w = clamp(g.startW - dx, MIN_WIDTH, maxW);
-        x = clamp(g.startXPos + dx, 0, Math.max(0, vw - w));
+        w = clamp(g.startW - dx, minW, maxW);
+        x = g.startXPos + g.startW - w;
       }
       if (mode.includes('s')) {
-        h = clamp(g.startH + dy, MIN_HEIGHT, maxH);
+        h = clamp(g.startH + dy, minH, maxH);
       } else if (mode.includes('n')) {
-        h = clamp(g.startH - dy, MIN_HEIGHT, maxH);
-        y = clamp(g.startYPos + dy, 0, Math.max(0, vh - h));
+        h = clamp(g.startH - dy, minH, maxH);
+        y = g.startYPos + g.startH - h;
       }
       x = clamp(x, 0, Math.max(0, vw - w));
       y = clamp(y, 0, Math.max(0, vh - h));
@@ -318,7 +302,7 @@ export default function FloatingCallWindow({
       }
       return next;
     });
-  }, []);
+  }, [limits]);
 
   const onUp = useCallback(() => {
     const g = gestureRef.current;
@@ -378,8 +362,39 @@ export default function FloatingCallWindow({
 
   /** Hides the window. An active call keeps running. */
   const close = () => {
-    if (!live) dismiss();
+    if (status === 'ringing') declineCall();
+    else if (live) endCall();
+    else dismiss();
+    setMinimized(false);
     onOpenChange(false);
+  };
+
+  const toggleMaximize = () => {
+    if (maximized) {
+      const previous = previousFrameRef.current;
+      const { minW, minH, maxW, maxH } = limits();
+      if (previous) {
+        const width = clamp(previous.width, minW, maxW);
+        const height = clamp(previous.height, minH, maxH);
+        setFrame({
+          width,
+          height,
+          x: clamp(previous.x, 0, Math.max(0, window.innerWidth - width)),
+          y: clamp(previous.y, 0, Math.max(0, window.innerHeight - height)),
+        });
+      }
+      setMaximized(false);
+      return;
+    }
+
+    previousFrameRef.current = frame;
+    setFrame({
+      x: MARGIN,
+      y: MARGIN,
+      width: window.innerWidth - MARGIN * 2,
+      height: window.innerHeight - MARGIN * 2,
+    });
+    setMaximized(true);
   };
 
   const resumeAudio = () => {
@@ -407,14 +422,13 @@ export default function FloatingCallWindow({
         </div>
       );
     }
-    if (live) {
-      // The call is running and the window is hidden: a small dock brings it
-      // back without ending anything.
+    if (live || minimized) {
+      // The dock restores the window without ending a live call.
       return (
         <div className="call-dock" role="status">
           <span className="banner-dot" aria-hidden="true" />
-          <span>Call is running</span>
-          <button className="btn sm" onClick={() => onOpenChange(true)}>
+          <span>{live ? 'Call is running' : 'Video call minimized'}</span>
+          <button className="btn sm" onClick={() => { setMinimized(false); onOpenChange(true); }}>
             Show
           </button>
         </div>
@@ -423,16 +437,14 @@ export default function FloatingCallWindow({
     return null;
   }
 
-  const height = minimized ? MINIMIZED_HEIGHT : frame.height;
-
   return (
     <div
       ref={windowRef}
       tabIndex={-1}
       role="dialog"
       aria-label="Video call"
-      className={`floating-call ${minimized ? 'is-minimized' : ''} ${dragging ? 'is-dragging' : ''}`}
-      style={{ left: frame.x, top: frame.y, width: frame.width, height }}
+      className={`floating-call ${maximized ? 'is-maximized' : ''} ${dragging ? 'is-dragging' : ''}`}
+      style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }}
     >
       <div className="floating-call-title-bar">
         <div
@@ -440,27 +452,32 @@ export default function FloatingCallWindow({
           onPointerDown={(e) => startGesture(e, 'move')}
           role="presentation"
         >
-          <span className="floating-call-grip" aria-hidden="true">
-            <GripHorizontal size={16} />
-          </span>
           <span className="floating-call-mark" aria-hidden="true">
             <Video size={18} />
           </span>
           <div className="floating-call-head-text">
-            <p className="floating-call-title">Video Call</p>
+            <p className="floating-call-title">SyncSound</p>
             <p className="floating-call-status">{statusText()}</p>
           </div>
         </div>
         <div className="floating-call-buttons">
           <button
             className="btn icon"
-            onClick={() => setMinimized((m) => !m)}
-            title={minimized ? 'Restore the window' : 'Minimize the window'}
-            aria-label={minimized ? 'Restore the window' : 'Minimize the window'}
+            onClick={() => { setMinimized(true); onOpenChange(false); }}
+            title="Minimize the window"
+            aria-label="Minimize the window"
           >
-            {minimized ? <Maximize size={16} aria-hidden="true" /> : <Minimize size={16} aria-hidden="true" />}
+            <Minimize size={16} aria-hidden="true" />
           </button>
-          <button className="btn icon" onClick={close} title="Close the window" aria-label="Close the window">
+          <button
+            className="btn icon"
+            onClick={toggleMaximize}
+            title={maximized ? 'Restore the window' : 'Maximize the window'}
+            aria-label={maximized ? 'Restore the window' : 'Maximize the window'}
+          >
+            {maximized ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
+          </button>
+          <button className="btn icon" onClick={close} title="End the call and close the window" aria-label="End the call and close the window">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -531,36 +548,38 @@ export default function FloatingCallWindow({
 
         {status === 'connected' && (
           <div className="call-body call-body-media">
-            <div className="call-video">
-              <video ref={setRemoteVideoRef} className="call-video-el" autoPlay playsInline muted={false} />
-              {!remoteCameraEnabled && (
-                <div className="call-video-off">
-                  <VideoOff size={20} aria-hidden="true" />
-                  <span>The camera is off</span>
-                </div>
-              )}
-              {!remoteMicEnabled && (
-                <span className="call-remote-muted" title="The microphone is muted">
-                  <MicOff size={16} aria-hidden="true" />
-                </span>
-              )}
-              {localStream && (
+            <div className="call-video-area">
+              <div className="call-video">
+                <video ref={remoteVideoRef} className="call-video-el" autoPlay playsInline />
+                {(!remoteStream || !remoteCameraEnabled) && (
+                  <div className="call-video-off call-remote-off">
+                    <VideoOff size={24} aria-hidden="true" />
+                    <span>{remoteCameraEnabled ? 'Waiting for video…' : 'The camera is off'}</span>
+                  </div>
+                )}
+                <span className="call-participant-name">{peerName || 'Other participant'}</span>
+                {!remoteMicEnabled && (
+                  <span className="call-remote-muted" title="The microphone is muted">
+                    <MicOff size={16} aria-hidden="true" />
+                  </span>
+                )}
                 <div className="call-preview">
-                  <video ref={setLocalVideoRef} className="call-preview-el" autoPlay playsInline muted />
-                  {!cameraEnabled && (
-                    <span className="call-preview-off" aria-hidden="true">
-                      <VideoOff size={16} />
+                  <video ref={localVideoRef} className="call-preview-el" autoPlay playsInline muted />
+                  {(!cameraEnabled || !localStream?.getVideoTracks().length) && (
+                    <span className="call-preview-off">
+                      <VideoOff size={16} aria-hidden="true" />
+                      <span>Camera off</span>
                     </span>
                   )}
+                  <span className="call-local-name">You</span>
                 </div>
+              </div>
+              {remoteAudioBlocked && (
+                <button className="call-audio-nudge" onClick={resumeAudio}>
+                  <Volume2 size={18} aria-hidden="true" /> Tap to hear the other person
+                </button>
               )}
             </div>
-
-            {remoteAudioBlocked && (
-              <button className="call-audio-nudge" onClick={resumeAudio}>
-                <Volume2 size={18} aria-hidden="true" /> Tap to hear the other person
-              </button>
-            )}
 
             <div className="call-controls">
               <button
@@ -569,15 +588,17 @@ export default function FloatingCallWindow({
                 title={micEnabled ? 'Mute the microphone' : 'Unmute the microphone'}
                 aria-label={micEnabled ? 'Mute the microphone' : 'Unmute the microphone'}
                 aria-pressed={!micEnabled}
+                disabled={!localStream?.getAudioTracks().length || micPending}
               >
                 {micEnabled ? <Mic size={20} aria-hidden="true" /> : <MicOff size={20} aria-hidden="true" />}
               </button>
               <button
                 className={`btn icon call-control ${cameraEnabled ? '' : 'is-off'}`}
                 onClick={toggleCamera}
-                title={cameraEnabled ? 'Turn the camera off' : 'Turn the camera on'}
-                aria-label={cameraEnabled ? 'Turn the camera off' : 'Turn the camera on'}
+                title={localStream?.getVideoTracks().length ? (cameraEnabled ? 'Turn the camera off' : 'Turn the camera on') : 'Camera unavailable'}
+                aria-label={localStream?.getVideoTracks().length ? (cameraEnabled ? 'Turn the camera off' : 'Turn the camera on') : 'Camera unavailable'}
                 aria-pressed={!cameraEnabled}
+                disabled={!localStream?.getVideoTracks().length || cameraPending}
               >
                 {cameraEnabled ? <Video size={20} aria-hidden="true" /> : <VideoOff size={20} aria-hidden="true" />}
               </button>
