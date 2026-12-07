@@ -3,19 +3,13 @@ import { Heart, X, Pencil } from 'lucide-react';
 import type { SongDedication } from '../../types/music';
 
 type DedicationCardProps = {
-  /** The dedication to show. */
   dedication: SongDedication;
-  /** True when the viewer is the author of the dedication. */
   isAuthor: boolean;
-  /** Dismisses the card without removing the dedication. */
   onDismiss: () => void;
-  /** Saves an edited dedication text. */
   onSave: (text: string) => void;
-  /** Removes the dedication entirely. */
   onRemove: () => void;
 };
 
-/** A small card shown when a dedicated song starts playing. */
 export default function DedicationCard({
   dedication,
   isAuthor,
@@ -27,7 +21,6 @@ export default function DedicationCard({
   const [draft, setDraft] = useState(dedication.text);
   const dismissRef = useRef<HTMLButtonElement | null>(null);
 
-  // Focus the dismiss button on mount so keyboard users can exit quickly.
   useEffect(() => {
     dismissRef.current?.focus();
   }, []);
@@ -44,77 +37,78 @@ export default function DedicationCard({
   }, [draft, onSave, onRemove]);
 
   return (
-    <div className="dedication-card" role="status" aria-live="polite" aria-label="Song dedication">
-      <div className="dedication-card-body">
-        <span className="dedication-card-icon" aria-hidden="true">
-          <Heart size={16} />
+    <div className="personal-note-card" role="status" aria-live="polite" aria-label="Personal note">
+      <div className="personal-note-label">JUST FOR YOU</div>
+      <div className="personal-note-header">
+        <span className="personal-note-heart" aria-hidden="true">
+          <Heart size={14} />
         </span>
-        <div className="dedication-card-content">
-          <p className="dedication-card-title">A little note for you ❤️</p>
-          {editing ? (
-            <div className="dedication-card-edit">
-              <textarea
-                className="dedication-textarea"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSave();
-                  }
-                  if (e.key === 'Escape') {
-                    setDraft(dedication.text);
-                    setEditing(false);
-                  }
-                }}
-                placeholder="This song reminds me of you…"
-                maxLength={200}
-                rows={3}
-                aria-label="Dedication"
-              />
-              <span className="dedication-card-counter">
-                {draft.length} / 200
-              </span>
-              <div className="dedication-card-actions">
-                <button type="button" className="btn icon sm" onClick={() => { setDraft(dedication.text); setEditing(false); }} aria-label="Cancel">
-                  <X size={16} aria-hidden="true" />
-                </button>
-                <button type="button" className="btn icon sm primary" onClick={handleSave} aria-label="Save dedication">
-                  <Pencil size={16} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="dedication-card-text">{dedication.text}</p>
-          )}
-          <p className="dedication-card-author">
-            — {dedication.authorName}
-          </p>
+        <h3 className="personal-note-heading">A little note</h3>
+      </div>
+      <div className="personal-note-divider" />
+      {editing ? (
+        <div className="personal-note-edit">
+          <textarea
+            className="personal-note-textarea"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSave();
+              }
+              if (e.key === 'Escape') {
+                setDraft(dedication.text);
+                setEditing(false);
+              }
+            }}
+            placeholder="This song reminds me of you…"
+            maxLength={200}
+            rows={3}
+            aria-label="Note"
+          />
+          <span className="personal-note-counter">{draft.length} / 200</span>
+          <div className="personal-note-actions">
+            <button type="button" className="personal-note-btn" onClick={() => { setDraft(dedication.text); setEditing(false); }} aria-label="Cancel">
+              <X size={14} aria-hidden="true" />
+            </button>
+            <button type="button" className="personal-note-btn primary" onClick={handleSave} aria-label="Save note">
+              <Pencil size={14} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <div className="dedication-card-controls">
+      ) : (
+        <>
+          <p className="personal-note-greeting">Dear you,</p>
+          <p className="personal-note-content">{dedication.text}</p>
+          <p className="personal-note-signature">— {dedication.authorName}</p>
+        </>
+      )}
+      {!editing && (
+        <div className="personal-note-controls">
           {isAuthor && (
             <button
               type="button"
-              className="btn icon sm"
+              className="personal-note-iconbtn"
               onClick={() => { setDraft(dedication.text); setEditing(true); }}
-              title="Edit dedication"
-              aria-label="Edit dedication"
+              title="Edit note"
+              aria-label="Edit note"
             >
-              <Pencil size={16} aria-hidden="true" />
+              <Pencil size={14} aria-hidden="true" />
             </button>
           )}
           <button
             type="button"
-            className="btn icon sm dedication-card-dismiss"
+            className="personal-note-iconbtn"
             ref={dismissRef}
             onClick={onDismiss}
             title="Dismiss"
-            aria-label="Dismiss dedication"
+            aria-label="Dismiss note"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

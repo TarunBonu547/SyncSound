@@ -2656,3 +2656,127 @@
   }
 }
 
+.lounge .personal-note-card {
+  background: #FFFAF6;
+  border: 1px solid #EADBD3;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 14px rgba(120, 90, 80, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+.lounge .personal-note-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(120, 90, 80, 0.12);
+}
+.lounge .personal-note-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #A8928A;
+  margin-bottom: 8px;
+}
+.lounge .personal-note-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lounge .personal-note-heart {
+  color: #C97B7B;
+  display: inline-flex;
+}
+.lounge .personal-note-heading {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0;
+  color: #4A3A35;
+}
+.lounge .personal-note-divider {
+  height: 1px;
+  background: #EADBD3;
+  margin: 12px 0;
+  opacity: 0.7;
+}
+.lounge .personal-note-greeting {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px;
+  font-style: italic;
+  color: #6B5A54;
+  margin: 0 0 6px;
+}
+.lounge .personal-note-content {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4A3A35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 10px;
+}
+.lounge .personal-note-signature {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: #6B5A54;
+  margin: 0;
+  text-align: right;
+}
+.lounge .personal-note-controls {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: flex;
+  gap: 6px;
+}
+.lounge .personal-note-iconbtn {
+  background: transparent;
+  border: none;
+  color: #A8928A;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.lounge .personal-note-iconbtn:hover {
+  color: #4A3A35;
+  background: rgba(234,219,211,0.4);
+}
+.lounge .personal-note-textarea {
+  width: 100%;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  border: 1px solid #EADBD3;
+  border-radius: 10px;
+  padding: 8px;
+  background: #FFF;
+  resize: vertical;
+}
+.lounge .personal-note-counter {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  color: #A8928A;
+  display: block;
+  text-align: right;
+  margin-top: 4px;
+}
+.lounge .personal-note-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.lounge .personal-note-btn {
+  background: transparent;
+  border: 1px solid #EADBD3;
+  color: #6B5A54;
+  border-radius: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.lounge .personal-note-btn.primary {
+  background: #EADBD3;
+  color: #4A3A35;
+}
