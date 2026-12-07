@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, X, Pencil } from 'lucide-react';
+import { Trash2, X, Pencil, Check } from 'lucide-react';
 import type { SongDedication } from '../../types/music';
 
 type DedicationCardProps = {
@@ -13,7 +13,7 @@ type DedicationCardProps = {
 export default function DedicationCard({
   dedication,
   isAuthor,
-  onDismiss,
+  onDismiss: _onDismiss,
   onSave,
   onRemove,
 }: DedicationCardProps) {
@@ -40,9 +40,6 @@ export default function DedicationCard({
     <div className="personal-note-card" role="status" aria-live="polite" aria-label="Personal note">
       <div className="personal-note-label">JUST FOR YOU</div>
       <div className="personal-note-header">
-        <span className="personal-note-heart" aria-hidden="true">
-          <Heart size={14} />
-        </span>
         <h3 className="personal-note-heading">A little note</h3>
       </div>
       <div className="personal-note-divider" />
@@ -73,7 +70,7 @@ export default function DedicationCard({
               <X size={14} aria-hidden="true" />
             </button>
             <button type="button" className="personal-note-btn primary" onClick={handleSave} aria-label="Save note">
-              <Pencil size={14} aria-hidden="true" />
+              <Check size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -81,33 +78,34 @@ export default function DedicationCard({
         <>
           <p className="personal-note-greeting">Dear you,</p>
           <p className="personal-note-content">{dedication.text}</p>
-          <p className="personal-note-signature">— {dedication.authorName}</p>
+          <div className="personal-note-footer">
+            <p className="personal-note-signature">— {dedication.authorName}</p>
+            <div className="personal-note-controls">
+              {isAuthor && (
+                <button
+                  type="button"
+                  className="personal-note-iconbtn"
+                  onClick={() => { setDraft(dedication.text); setEditing(true); }}
+                  title="Edit note"
+                  aria-label="Edit note"
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                </button>
+              )}
+              {isAuthor && (
+                <button
+                  type="button"
+                  className="personal-note-iconbtn"
+                  onClick={onRemove}
+                  title="Delete note"
+                  aria-label="Delete note"
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
         </>
-      )}
-      {!editing && (
-        <div className="personal-note-controls">
-          {isAuthor && (
-            <button
-              type="button"
-              className="personal-note-iconbtn"
-              onClick={() => { setDraft(dedication.text); setEditing(true); }}
-              title="Edit note"
-              aria-label="Edit note"
-            >
-              <Pencil size={14} aria-hidden="true" />
-            </button>
-          )}
-          <button
-            type="button"
-            className="personal-note-iconbtn"
-            ref={dismissRef}
-            onClick={onDismiss}
-            title="Dismiss"
-            aria-label="Dismiss note"
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
       )}
     </div>
   );
