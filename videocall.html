@@ -1,0 +1,607 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SyncSound Video Call</title>
+
+<style>
+:root {
+  --cream: #F6EDE7;
+  --peach: #E8B7AD;
+  --rose: #D99AA7;
+  --lavender: #B8ACDE;
+  --dusk: #879DBA;
+  --plum: #755568;
+  --twilight: #332C3B;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--cream);
+  font-family: Inter, sans-serif;
+  color: var(--twilight);
+}
+
+/* CALL WINDOW */
+
+.call-window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+
+  width: 920px;
+  height: 590px;
+
+  min-width: 420px;
+  min-height: 350px;
+
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 20px);
+
+  display: flex;
+  flex-direction: column;
+
+  background: #fffaf7;
+  border: 1px solid #eadbd5;
+  border-radius: 19px;
+
+  box-shadow: 0 25px 80px #75556825;
+  overflow: hidden;
+}
+
+.call-window.maximized {
+  left: 10px;
+  top: 10px;
+  transform: none;
+  width: calc(100vw - 20px);
+  height: calc(100vh - 20px);
+  max-width: none;
+  max-height: none;
+  border-radius: 12px;
+}
+
+/* HEADER */
+
+.topbar {
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-bottom: 1px solid #eee3de;
+  background: #fffaf7;
+  cursor: default;
+  user-select: none;
+}
+
+.brand {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+}
+
+.status {
+  font-size: 11px;
+  color: var(--dusk);
+  margin-left: 10px;
+}
+
+.window-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.window-actions button {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: #f3e9e4;
+  color: var(--plum);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+/* VIDEO */
+
+.video-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 15px;
+  overflow: hidden;
+}
+
+.remote-video {
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 30% 30%, #d8cdef, transparent 50%),
+    linear-gradient(135deg, var(--lavender), var(--dusk));
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.remote-avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #ffffff55;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.participant-name {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #332c3b99;
+  color: white;
+  font-size: 12px;
+}
+
+/* LOCAL PREVIEW */
+
+.local-preview {
+  position: absolute;
+  width: 22%;
+  min-width: 115px;
+  max-width: 230px;
+  aspect-ratio: 4 / 3;
+  right: 29px;
+  bottom: 29px;
+  border: 2px solid #fffaf7;
+  border-radius: 13px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--peach), var(--rose));
+  box-shadow: 0 8px 25px #332c3b35;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.local-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #ffffff55;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.local-name {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  color: white;
+  font-size: 10px;
+  background: #332c3b99;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+
+.camera-off {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--plum);
+  color: white;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+/* CONTROLS */
+
+.controls {
+  height: 82px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  border-top: 1px solid #eee3de;
+  background: #fffaf7;
+}
+
+.control {
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 14px;
+  background: #f1e7e2;
+  color: var(--plum);
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.control.off {
+  background: var(--peach);
+  color: var(--twilight);
+}
+
+.control.end {
+  width: 55px;
+  height: 48px;
+  background: #d96e78;
+  color: white;
+  border-radius: 15px;
+  font-size: 21px;
+}
+
+/* RESIZE HANDLES */
+
+.resize-handle {
+  position: absolute;
+  z-index: 10;
+  touch-action: none;
+}
+
+.resize-n, .resize-s {
+  left: 10px;
+  right: 10px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.resize-n { top: 0; }
+.resize-s { bottom: 0; }
+
+.resize-e, .resize-w {
+  top: 10px;
+  bottom: 10px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.resize-e { right: 0; }
+.resize-w { left: 0; }
+
+.resize-ne, .resize-nw,
+.resize-se, .resize-sw {
+  width: 15px;
+  height: 15px;
+}
+
+.resize-ne {
+  top: 0; right: 0;
+  cursor: nesw-resize;
+}
+
+.resize-nw {
+  top: 0; left: 0;
+  cursor: nwse-resize;
+}
+
+.resize-se {
+  bottom: 0; right: 0;
+  cursor: nwse-resize;
+}
+
+.resize-sw {
+  bottom: 0; left: 0;
+  cursor: nesw-resize;
+}
+
+.call-window.maximized .resize-handle {
+  display: none;
+}
+
+/* MINIMIZED */
+
+.minimized-bar {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 15px;
+  border-radius: 13px;
+  background: var(--twilight);
+  color: white;
+  align-items: center;
+  gap: 13px;
+}
+
+.minimized-bar button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--rose);
+  color: var(--twilight);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.closed-message {
+  display: none;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--plum);
+}
+
+@media(max-width: 600px) {
+  .call-window {
+    min-width: 0;
+    min-height: 0;
+    width: calc(100vw - 20px);
+    height: calc(100vh - 20px);
+  }
+
+  .local-preview {
+    width: 125px;
+    min-width: 0;
+  }
+
+  .resize-handle {
+    display: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="call-window" id="callWindow">
+
+  <header class="topbar">
+    <div>
+      <span class="brand">SyncSound</span>
+      <span class="status" id="status">● Connected</span>
+    </div>
+
+    <div class="window-actions">
+      <button onclick="minimizeCall()">−</button>
+      <button onclick="maximizeCall()">□</button>
+      <button onclick="endCall()">×</button>
+    </div>
+  </header>
+
+  <main class="video-area">
+
+    <div class="remote-video">
+      <div class="remote-avatar">A</div>
+      <div class="participant-name">Other participant</div>
+    </div>
+
+    <div class="local-preview">
+      <div class="local-avatar">Y</div>
+      <div class="local-name">You</div>
+      <div class="camera-off" id="cameraOff">Camera off</div>
+    </div>
+
+  </main>
+
+  <footer class="controls">
+    <button class="control" id="micButton" onclick="toggleMic()">♩</button>
+    <button class="control" id="cameraButton" onclick="toggleCamera()">▣</button>
+    <button class="control end" onclick="endCall()">☎</button>
+  </footer>
+
+  <!-- Eight resize handles -->
+  <div class="resize-handle resize-n" data-dir="n"></div>
+  <div class="resize-handle resize-s" data-dir="s"></div>
+  <div class="resize-handle resize-e" data-dir="e"></div>
+  <div class="resize-handle resize-w" data-dir="w"></div>
+  <div class="resize-handle resize-ne" data-dir="ne"></div>
+  <div class="resize-handle resize-nw" data-dir="nw"></div>
+  <div class="resize-handle resize-se" data-dir="se"></div>
+  <div class="resize-handle resize-sw" data-dir="sw"></div>
+
+</div>
+
+<div class="minimized-bar" id="minimizedBar">
+  <span>● Call running</span>
+  <button onclick="restoreCall()">Restore</button>
+</div>
+
+<div class="closed-message" id="closedMessage">
+  <h2>Call ended</h2>
+  <p>Your video call has been closed.</p>
+</div>
+
+<script>
+const win = document.getElementById("callWindow");
+
+let micOn = true;
+let cameraOn = true;
+let active = true;
+let maximized = false;
+let previous = null;
+
+const MIN_W = 420;
+const MIN_H = 350;
+
+/* MICROPHONE */
+
+function toggleMic() {
+  if (!active) return;
+
+  micOn = !micOn;
+
+  const btn = document.getElementById("micButton");
+  btn.classList.toggle("off", !micOn);
+  btn.textContent = micOn ? "♩" : "×";
+}
+
+/* CAMERA */
+
+function toggleCamera() {
+  if (!active) return;
+
+  cameraOn = !cameraOn;
+
+  const btn = document.getElementById("cameraButton");
+  btn.classList.toggle("off", !cameraOn);
+
+  document.getElementById("cameraOff").style.display =
+    cameraOn ? "none" : "flex";
+
+  btn.textContent = cameraOn ? "▣" : "×";
+}
+
+/* MINIMIZE */
+
+function minimizeCall() {
+  if (!active) return;
+
+  win.style.display = "none";
+  document.getElementById("minimizedBar").style.display = "flex";
+}
+
+/* RESTORE */
+
+function restoreCall() {
+  win.style.display = "flex";
+  document.getElementById("minimizedBar").style.display = "none";
+}
+
+/* MAXIMIZE */
+
+function maximizeCall() {
+  if (!active) return;
+
+  if (!maximized) {
+    previous = {
+      x: win.offsetLeft,
+      y: win.offsetTop,
+      width: win.offsetWidth,
+      height: win.offsetHeight
+    };
+
+    win.style.transform = "none";
+    win.style.left = "10px";
+    win.style.top = "10px";
+    win.style.width = "calc(100vw - 20px)";
+    win.style.height = "calc(100vh - 20px)";
+    win.classList.add("maximized");
+
+  } else {
+    win.classList.remove("maximized");
+    win.style.width = previous.width + "px";
+    win.style.height = previous.height + "px";
+    win.style.left = previous.x + "px";
+    win.style.top = previous.y + "px";
+  }
+
+  maximized = !maximized;
+}
+
+/* END CALL */
+
+function endCall() {
+  active = false;
+  win.style.display = "none";
+  document.getElementById("minimizedBar").style.display = "none";
+
+  const message = document.getElementById("closedMessage");
+  message.style.display = "flex";
+  document.getElementById("status").textContent = "● Call ended";
+}
+
+/* WINDOW RESIZING */
+
+let resizing = false;
+let direction = "";
+let startX, startY;
+let startLeft, startTop, startWidth, startHeight;
+
+document.querySelectorAll(".resize-handle").forEach(handle => {
+  handle.addEventListener("pointerdown", e => {
+    if (!active || maximized) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const rect = win.getBoundingClientRect();
+
+    resizing = true;
+    direction = handle.dataset.dir;
+
+    startX = e.clientX;
+    startY = e.clientY;
+
+    startLeft = rect.left;
+    startTop = rect.top;
+    startWidth = rect.width;
+    startHeight = rect.height;
+
+    handle.setPointerCapture(e.pointerId);
+  });
+
+  handle.addEventListener("pointermove", e => {
+    if (!resizing) return;
+
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    let left = startLeft;
+    let top = startTop;
+    let width = startWidth;
+    let height = startHeight;
+
+    if (direction.includes("e")) {
+      width = Math.max(MIN_W, startWidth + dx);
+    }
+
+    if (direction.includes("w")) {
+      width = Math.max(MIN_W, startWidth - dx);
+      left = startLeft + startWidth - width;
+    }
+
+    if (direction.includes("s")) {
+      height = Math.max(MIN_H, startHeight + dy);
+    }
+
+    if (direction.includes("n")) {
+      height = Math.max(MIN_H, startHeight - dy);
+      top = startTop + startHeight - height;
+    }
+
+    // Keep the window within the viewport.
+    width = Math.min(width, window.innerWidth - left);
+    height = Math.min(height, window.innerHeight - top);
+
+    left = Math.max(0, left);
+    top = Math.max(0, top);
+
+    win.style.transform = "none";
+    win.style.left = left + "px";
+    win.style.top = top + "px";
+    win.style.width = width + "px";
+    win.style.height = height + "px";
+  });
+
+  function stopResize() {
+    resizing = false;
+  }
+
+  handle.addEventListener("pointerup", stopResize);
+  handle.addEventListener("pointercancel", stopResize);
+});
+</script>
+
+</body>
+</html>

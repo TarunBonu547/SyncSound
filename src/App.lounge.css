@@ -2666,13 +2666,13 @@
   transition: box-shadow 0.2s ease;
   width: 100%;
   box-sizing: border-box;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
 }
 .lounge .personal-note-card:hover {
   box-shadow: 0 4px 12px rgba(120, 90, 80, 0.1);
 }
 .lounge .personal-note-label {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.18em;
@@ -2686,7 +2686,7 @@
   gap: 8px;
 }
 .lounge .personal-note-heading {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 20px;
   font-weight: 500;
   margin: 0;
@@ -2699,14 +2699,14 @@
   opacity: 0.7;
 }
 .lounge .personal-note-greeting {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 15px;
   font-weight: 500;
   color: #6B5A54;
   margin: 0 0 6px;
 }
 .lounge .personal-note-content {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.6;
@@ -2723,7 +2723,7 @@
   flex-wrap: wrap;
 }
 .lounge .personal-note-signature {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 14px;
   font-weight: 500;
   color: #6B5A54;
@@ -2756,7 +2756,7 @@
 }
 .lounge .personal-note-textarea {
   width: 100%;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 14px;
   font-weight: 400;
   border: 1px solid #E9DCD3;
@@ -2767,7 +2767,7 @@
   box-sizing: border-box;
 }
 .lounge .personal-note-counter {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-size: 11px;
   color: #A8928A;
   display: block;
@@ -2788,7 +2788,7 @@
   padding: 4px 8px;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--ss-serif);
   font-weight: 500;
 }
 .lounge .personal-note-btn.primary {
